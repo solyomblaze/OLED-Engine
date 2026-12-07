@@ -263,6 +263,7 @@ namespace OledEngine
         public int L, T, W, H, Cell, QL, QR, QT, QB, GW, GH, N;
         public int[] Cur, Prev, Ref, Alt, Since, BigAt, Dist;
         public float[] Act;                      // how often the cell looks different lately (0 never .. 1 every tick)
+        public float[] Churn;                    // how many new looks it took in the last ten minutes or so (a chat that scrolls)
         public bool[] Vis, Ok;
         public int Big, SeenAt;
         public List<Rectangle> Above = new List<Rectangle>();
@@ -291,7 +292,7 @@ namespace OledEngine
             int gw = ql + qr, gh = qt + qb, n = gw * gh;
             var cur = new int[n]; var prev = new int[n]; var rf = new int[n]; var alt = new int[n];
             var since = new int[n]; var bigAt = new int[n]; var dist = new int[n];
-            var act = new float[n]; var vis = new bool[n]; var ok = new bool[n];
+            var act = new float[n]; var churn = new float[n]; var vis = new bool[n]; var ok = new bool[n];
             int[] mx = keep ? Axis(QL, GW, ql, gw) : null, my = keep ? Axis(QT, GH, qt, gh) : null;
             for (int y = 0; y < gh; y++)
                 for (int x = 0; x < gw; x++)
@@ -302,12 +303,12 @@ namespace OledEngine
                     {
                         int o = oy * GW + ox;
                         prev[i] = Prev[o]; rf[i] = Ref[o]; alt[i] = Alt[o]; since[i] = Since[o];
-                        bigAt[i] = BigAt[o]; dist[i] = Dist[o]; ok[i] = Ok[o]; act[i] = Act[o];
+                        bigAt[i] = BigAt[o]; dist[i] = Dist[o]; ok[i] = Ok[o]; act[i] = Act[o]; churn[i] = Churn[o];
                     }
                     else { rf[i] = -1; alt[i] = -1; since[i] = now; bigAt[i] = Big; }
                 }
             W = nw; H = nh; QL = ql; QR = qr; QT = qt; QB = qb; GW = gw; GH = gh; N = n;
-            Cur = cur; Prev = prev; Ref = rf; Alt = alt; Since = since; BigAt = bigAt; Dist = dist; Act = act; Vis = vis; Ok = ok;
+            Cur = cur; Prev = prev; Ref = rf; Alt = alt; Since = since; BigAt = bigAt; Dist = dist; Act = act; Churn = churn; Vis = vis; Ok = ok;
             Snaps.Clear();
             FreeDib();
             var screen = Native.GetDC(IntPtr.Zero);
@@ -411,6 +412,9 @@ namespace OledEngine
         public const int DarkSum = 100;          // brightest static cell (R+G+B) of a band below this: nothing worth protecting
         public const float ActKeep = 0.9f;       // activity: +0.1 for every tick the cell turns into a look it does not know, -10% a tick
         public const float ActMax = 0.15f;       // this active or more: content (one change of look, a hover, stays below)
+        public const float ChurnKeep = 0.998f;   // long memory: +1 for every new look it settles in, halves in ~11 minutes
+        public const float ChurnMax = 2.5f;      // three new looks lately: content that only rests now (the pinned last
+                                                 // prompt of a chat, a page read between answers), not frame
 
         public volatile Settings S;
         public volatile bool Paused;
@@ -626,7 +630,7 @@ namespace OledEngine
                 int v = m.Cur[i] & 0xFFFFFF;
                 if (m.Ref[i] < 0)
                 {
-                    m.Ref[i] = v; m.Alt[i] = -1; m.Prev[i] = v; m.Since[i] = now; m.Dist[i] = 0; m.BigAt[i] = m.Big; m.Ok[i] = false; m.Act[i] = 0;
+                    m.Ref[i] = v; m.Alt[i] = -1; m.Prev[i] = v; m.Since[i] = now; m.Dist[i] = 0; m.BigAt[i] = m.Big; m.Ok[i] = false; m.Act[i] = 0; m.Churn[i] = 0;
                     continue;
                 }
                 bool known = Near2(v, m.Ref[i]) || (m.Alt[i] >= 0 && Near2(v, m.Alt[i]));
@@ -634,6 +638,7 @@ namespace OledEngine
                 if (v != m.Prev[i]) changed++;
                 m.Prev[i] = v;
                 m.Act[i] = m.Act[i] * ActKeep + (flick ? 1 - ActKeep : 0);
+                m.Churn[i] *= ChurnKeep;
                 if (known) { m.Dist[i] = 0; continue; }
                 if (m.Dist[i] == 0) { m.Dist[i] = now; continue; }
                 if (now - m.Dist[i] >= SettleDs)
@@ -641,6 +646,7 @@ namespace OledEngine
                     // it really changed and stayed so: a new look. Remember the old one as the second look. A learned
                     // part of the frame stays learned (a side bar showing another view, a title bar of another file).
                     m.Alt[i] = m.Ref[i]; m.Ref[i] = v; m.Since[i] = now; m.BigAt[i] = m.Big; m.Dist[i] = 0;
+                    m.Churn[i] += 1;                             // (a hover goes back to the known look: never counted)
                 }
             }
             // the window's content changed a lot this tick: everything of it that did NOT change earns a point
@@ -665,7 +671,7 @@ namespace OledEngine
                 if (m.Ref[i] < 0) continue;
                 if (skip != null && skip[i]) continue;
                 if (!m.Ok[i] && m.Dist[i] == 0 && now - m.Since[i] >= learn && m.Big - m.BigAt[i] >= minBig) m.Ok[i] = true;
-                if (m.Act[i] >= ActMax) continue;                // changes every now and then: content
+                if (m.Act[i] >= ActMax || m.Churn[i] >= ChurnMax) continue;     // changes every now and then: content
                 if (m.Ok[i]) { lt[i] = true; any = true; }
                 else if (m.Dist[i] == 0) mb[i] = true;
                 if (m.Dist[i] == 0) q[i] = true;
@@ -919,6 +925,13 @@ namespace OledEngine
                     // a band ends where the look changes (a panel's border or background). Still lines that just run into
                     // the content without any edge are the content's own empty margin: that side is done.
                     if (k <= 0 || (k < (s < 2 ? r.Height : r.Width) && Edge(m, r, s, k) < EdgeMin)) { closed[s] = true; continue; }
+                    // what Trim cuts off is looked at again in the next round, once the bands across it are off (a
+                    // tab strip under the title bar, next to a side bar)
+                    int full = k;
+                    k = Trim(m, r, s, k);
+                    if (TraceOn && k < full) PeelTrace.Append("TBLR"[s]).Append(full).Append('>');
+                    if (k < 0) continue;
+                    if (k == 0) { closed[s] = true; continue; }
                     Rectangle b;
                     switch (s)
                     {
@@ -1007,6 +1020,60 @@ namespace OledEngine
                 if (a < 0 || b < 0) continue;
                 seen++;
                 if (Diff(a, b) >= 6) hit++;
+            }
+            return seen > 0 ? hit / (double)seen : 0;
+        }
+
+        // From the first line of a band that has the content's own background on, the band belongs to the content: a
+        // chat's pinned last prompt, an input box, a breadcrumb line, a still margin. Chrome (a title bar, a tab strip, a
+        // status bar) has a background of its own. The band ends at the last full edge before that line. 0: the band is
+        // the content's own from its first line on; -1: no full edge before it (yet: a side bar may still cross it).
+        static int Trim(Model m, Rectangle r, int s, int k)
+        {
+            int n = s < 2 ? r.Height : r.Width;
+            if (k >= n) return k;
+            int bg = Background(m, r, s, k, Math.Min(n, k + 3));
+            if (bg < 0) return k;
+            int j = 0;
+            while (j < k && Share(m, r, s, j, bg) < 0.6) j++;
+            if (j >= k) return k;
+            if (j == 0) return 0;
+            for (int e = j; e >= 1; e--) if (Edge(m, r, s, e) >= EdgeMin) return e;
+            return -1;
+        }
+
+        // the most common learned look of lines from..to-1 (side s), or -1
+        static int Background(Model m, Rectangle r, int s, int from, int to)
+        {
+            int len = s < 2 ? r.Width : r.Height;
+            var count = new Dictionary<int, int>();
+            var sample = new Dictionary<int, int>();
+            int best = -1, bestN = 0;
+            for (int k = from; k < to; k++)
+                for (int j = 0; j < len; j++)
+                {
+                    int v = m.Ref[At(r, s, k, j, m.GW)];
+                    if (v < 0) continue;
+                    int key = ((v >> 3) & 0x1F) | (((v >> 11) & 0x1F) << 5) | (((v >> 19) & 0x1F) << 10);
+                    int c;
+                    count.TryGetValue(key, out c);
+                    count[key] = ++c;
+                    if (c == 1) sample[key] = v;
+                    if (c > bestN) { bestN = c; best = sample[key]; }
+                }
+            return bestN * 3 >= len ? best : -1;                 // no clear background: say nothing
+        }
+
+        // the share of line k's learned cells that look like colour bg
+        static double Share(Model m, Rectangle r, int s, int k, int bg)
+        {
+            int len = s < 2 ? r.Width : r.Height, hit = 0, seen = 0;
+            for (int j = 0; j < len; j++)
+            {
+                int v = m.Ref[At(r, s, k, j, m.GW)];
+                if (v < 0) continue;
+                seen++;
+                if (Diff(v, bg) < 6) hit++;
             }
             return seen > 0 ? hit / (double)seen : 0;
         }
