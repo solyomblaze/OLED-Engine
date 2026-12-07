@@ -432,9 +432,9 @@ MANUAL_WAKE_MOVE_PX   := 8       ; Cursor travel (px) from the toggle anchor tha
 PRIMARY_POSTDIM_MS    := 150     ; Settle window after Monitor 1 auto-dims before it may wake again
 PRIMARY_REDIM_MS      := 1500    ; Minimum time after a wake before Monitor 1 may auto-dim again (stops dim/wake bouncing)
 WAKE_FADE_MS          := 120     ; [wake-fast] Waking fades back in at most this long (dimming keeps the slower Fade Speed you set)
-DONATE_URL            := "https://ko-fi.com/dxrksin"    ; [donate] Ko-fi page opened by the Support button in Help / About (change to your own page)
-BUGREPORT_URL         := "https://github.com/dxrksin/OLED-Engine/issues/new/choose"    ; [bugs] GitHub issues page opened by the Report a Bug button in Help / About
-FEATUREREQ_URL        := "https://github.com/dxrksin/OLED-Engine/issues/new/choose"    ; [features] same issue template picker as the bug button; the Submit a Feature button in Help / About opens it (pick "Feature request" there)
+DONATE_URL            := ""    ; [donate] empty = no Support button in Help / About (own build)
+BUGREPORT_URL         := "https://github.com/solyomblaze/OLED-Engine/issues/new/choose"    ; [bugs] GitHub issues page opened by the Report a Bug button in Help / About
+FEATUREREQ_URL        := "https://github.com/solyomblaze/OLED-Engine/issues/new/choose"    ; [features] same issue template picker as the bug button; the Submit a Feature button in Help / About opens it (pick "Feature request" there)
 GENTLE_LEAD_MS        := 4000    ; [gentle] How long before a full auto-dim the Gentle pre-dim starts (never more than half the idle delay)
 GENTLE_LEVEL          := 0.45    ; [gentle] The pre-dim drops to this share of the monitor's dim level
 DISPLAY_SETTLE_MS     := 1500    ; Settle window after a display / HDR topology change
@@ -5549,14 +5549,16 @@ OpenSettingsGui(initialTab := 0) {
         StyleControlTheme(txtUpdStatus, UI_Dark_Mode, true)
         SetUpdateStatusCtrl(txtUpdStatus)
 
-        txtAboutAuthor := g.AddText("x" lay.ix " y" (aboutY + 50) " w" (lay.iw - 340) " h24 +0x100", "Created by dxrksin")
+        txtAboutAuthor := g.AddText("x" lay.ix " y" (aboutY + 50) " w" (lay.iw - 340) " h24 +0x100", "solyomblaze fork  ·  orig. dxrksin")
         StyleControlTheme(txtAboutAuthor, UI_Dark_Mode)
         txtAboutAuthor.SetFont("s9.5 bold " (UI_Dark_Mode ? "c6EE7B7" : "c1D4ED8"), "Segoe UI")
-        txtAboutAuthor.Move(, , 128)
-        btnDonate := g.AddButton("x" (lay.ix + 134) " y" (aboutY + 48) " w150 h26", "☕  Support on Ko-fi")
-        StyleControlTheme(btnDonate, UI_Dark_Mode)
-        RegisterTip(btnDonate, "OLED Engine is free. If it saves your screens and you want to say thanks, you can buy me a coffee on Ko-fi. Totally optional, and it opens in your browser.")
-        btnDonate.OnEvent("Click", (*) => Run(DONATE_URL))
+        if (DONATE_URL != "") {
+            txtAboutAuthor.Move(, , 128)
+            btnDonate := g.AddButton("x" (lay.ix + 134) " y" (aboutY + 48) " w150 h26", "☕  Support on Ko-fi")
+            StyleControlTheme(btnDonate, UI_Dark_Mode)
+            RegisterTip(btnDonate, "OLED Engine is free. If it saves your screens and you want to say thanks, you can buy me a coffee on Ko-fi. Totally optional, and it opens in your browser.")
+            btnDonate.OnEvent("Click", (*) => Run(DONATE_URL))
+        }
 
         txtAboutDesc := g.AddText("x" lay.ix " y" (aboutY + 78) " w" lay.iw " +0x100", "Multi-monitor OLED burn-in protection for Windows: per-category idle dimming and #000000 blackout, smart browser toolbar dimming, HDR/SDR profile switching, pixel refresh tracking, and game automation.")
         StyleControlTheme(txtAboutDesc, UI_Dark_Mode, true)
