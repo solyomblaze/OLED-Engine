@@ -141,18 +141,18 @@ BrowserPreviewFadeMs := 350
 
 ; ##############################################################################
 ; ##                                                                          ##
-; ##                  PART 1: USER SETTINGS (EDIT HERE)                       ##
+; ##                  PART 1: DEFAULT SETTINGS (FORK DEFAULTS)                ##
 ; ##                                                                          ##
 ; ##  - Every adjustable setting is grouped below by monitor and feature.     ##
-; ##  - After editing, save this file and click "Reload Script" in the tray.  ##
-; ##  - Changes made in the Settings window also update these lines.          ##
+; ##  - These are only the defaults for a fresh config\settings.ini.          ##
+; ##  - The Settings window saves to config\settings.ini, never to this file. ##
 ; ##                                                                          ##
 ; ##############################################################################
 
 ; ==============================================================================
 ; [1] MONITOR 1 (PRIMARY DISPLAY) & INTERFACE
 ; ==============================================================================
-Primary_Auto_Enabled          := false        ; [true / false] Enable automatic Monitor 1 idle dim / blackout
+Primary_Auto_Enabled          := true        ; [true / false] Enable automatic Monitor 1 idle dim / blackout
 OLED_HDR_SDR_Mode_Enabled     := true        ; [true / false] true = Separate HDR & SDR profiles, false = Unified profile
 Active_HDR_Mode               := false        ; [true / false] Tracks / sets Monitor 1 HDR vs SDR display output state
 Comp_Game_Auto_SDR_Enabled    := true        ; [true / false] Switch Monitor 1 to SDR when a competitive game starts
@@ -182,13 +182,13 @@ Wake_Sound_Enabled            := false        ; [true / false] Play a sound when
 Dim_Sound_Name                := "Gentle Bell"        ; [Sound name, same list as above] Sound played on dim / blackout
 Wake_Sound_Name               := "Calm Rise"        ; [Sound name, same list as above] Sound played on wake
 ; --- Monitor 1 SDR / Unified Idle Delays ---
-Primary_SDR_Desktop_Sec       := 23        ; [Seconds] Monitor 1 idle delay on Desktop
+Primary_SDR_Desktop_Sec       := 90        ; [Seconds] Monitor 1 idle delay on Desktop
 Primary_SDR_Normal_Sec        := 35        ; [Seconds] Monitor 1 idle delay in Standard Games
 Primary_SDR_Comp_Sec          := 90        ; [Seconds] Monitor 1 idle delay in Competitive Games
 Primary_SDR_Paused_Sec        := 10        ; [Seconds] Monitor 1 idle delay when a Video is PAUSED
 
 ; --- Monitor 1 HDR Idle Delays (Used when Separate HDR & SDR Profiles is ON and in HDR) ---
-Primary_HDR_Desktop_Sec       := 15        ; [Seconds] Monitor 1 idle delay on Desktop in HDR
+Primary_HDR_Desktop_Sec       := 90        ; [Seconds] Monitor 1 idle delay on Desktop in HDR
 Primary_HDR_Normal_Sec        := 23        ; [Seconds] Monitor 1 idle delay in Standard Games in HDR
 Primary_HDR_Comp_Sec          := 23        ; [Seconds] Monitor 1 idle delay in Competitive Games in HDR
 Primary_HDR_Paused_Sec        := 10        ; [Seconds] Monitor 1 idle delay when a Video is PAUSED in HDR
@@ -264,9 +264,9 @@ Mon5_HDR_Paused_Sec           := 10
 ; ==============================================================================
 ; [3] DESKTOP ICONS, CURSOR & STARTUP
 ; ==============================================================================
-Desktop_Hide_Enabled          := false        ; [true / false] Hide desktop icons on idle
-Cursor_Hide_Enabled           := false        ; [true / false] Hide the mouse cursor on idle
-Desktop_Idle_Sec              := 3        ; [Seconds] Idle delay before hiding cursor & fading desktop icons
+Desktop_Hide_Enabled          := true        ; [true / false] Hide desktop icons on idle
+Cursor_Hide_Enabled           := true        ; [true / false] Hide the mouse cursor on idle
+Desktop_Idle_Sec              := 10        ; [Seconds] Idle delay before hiding cursor & fading desktop icons
 Icon_Fade_Ms                  := 892        ; [Milliseconds] Smooth fade speed for desktop icons (0 = instant)
 Start_With_Windows            := false        ; [true / false] Launch automatically when signing in to Windows
 Start_Minimized               := false        ; [true / false] Start silently in the system tray without opening Settings
@@ -328,7 +328,7 @@ PresetsIniPath                := ""
 ; ==============================================================================
 ; [6c] BROWSER TABS & TOOLBAR DIMMER (managed on the Browser tab, saved in the presets ini)
 ; ==============================================================================
-Browser_Dim_Enabled           := false
+Browser_Dim_Enabled           := true
 Browser_Dim_Percent           := 100        ; 0-100 (100 = pure black)
 Browser_Dim_Delay_Sec         := 4
 Browser_Dim_VideoOnly         := false
@@ -387,6 +387,7 @@ LogsDir               := A_ScriptDir "\logs"
 BackupsDir            := A_ScriptDir "\backups"
 UpdatesDir            := A_ScriptDir "\updates"
 IniPath               := ConfigDir "\settings.ini"
+SETTINGS_IN_SCRIPT    := false   ; [fork] false = the .ahk keeps every setting in config\settings.ini like the .exe does, and never rewrites its own source (Part 1 above is only the defaults)
 
 InitAppDirectoriesAndAssets()
 LoadSettingsFromIni()
@@ -7388,7 +7389,7 @@ BackupSettingsNow(quiet := false, tag := "") {
     count := 0
     try {
         DirCreate(dest)
-        if (!A_IsCompiled && FileExist(A_ScriptFullPath)) {
+        if (!A_IsCompiled && SETTINGS_IN_SCRIPT && FileExist(A_ScriptFullPath)) {
             FileCopy(A_ScriptFullPath, dest "\" A_ScriptName, 1)
             count += 1
         }
@@ -7422,7 +7423,7 @@ RestoreSettingsBackup() {
     }
     picked := RTrim(picked, "\")
     scriptSrc := picked "\" A_ScriptName
-    hasScript := (!A_IsCompiled && FileExist(scriptSrc))
+    hasScript := (!A_IsCompiled && SETTINGS_IN_SCRIPT && FileExist(scriptSrc))
     hasIni := false
     specs := GetSettingsBackupDirs()
     specs.Push(["data-config", ConfigDir])   ; backups made by older versions used this folder name

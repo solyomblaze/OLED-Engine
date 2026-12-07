@@ -475,7 +475,7 @@ LoadAppSettingsFromIni(force := false) {
     global Mon1_Hotkey, Mon2_Hotkey, Mon3_Hotkey, Mon4_Hotkey, Mon5_Hotkey
     global Util_CursorRestore_Hotkey, Util_Diagnostics_Hotkey, Util_DevReload_Hotkey, Util_ToggleAll_Hotkey, Util_OpenSettings_Hotkey
 
-    if ((!A_IsCompiled && !force) || !FileExist(IniPath)) {
+    if ((!A_IsCompiled && SETTINGS_IN_SCRIPT && !force) || !FileExist(IniPath)) {
         return
     }
 
@@ -621,7 +621,7 @@ SaveSettingsToScript() {
 
     SaveSettingsToIni()
     DebugLogEvent("Save 1/5: ini written", "DEBUG")
-    if (A_IsCompiled)
+    if (A_IsCompiled || !SETTINGS_IN_SCRIPT)
         return
     global Desktop_Hide_Enabled, Desktop_Idle_Sec, Icon_Fade_Ms, Start_With_Windows, Start_Minimized, Hide_Tray_Icon, Cursor_Hide_Enabled
     global Comp_Games_List, Excluded_Processes_List, Tray_Menu_Config

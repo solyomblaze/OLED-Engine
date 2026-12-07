@@ -106,12 +106,12 @@ class TaskbarDimming {
     static LoadSettings() {
         global IniPath
         try {
-            this.Enabled := (IniRead(IniPath, "TaskbarDim", "Enabled", "0") = "1")
+            this.Enabled := (IniRead(IniPath, "TaskbarDim", "Enabled", "1") = "1")
             p := IniRead(IniPath, "TaskbarDim", "Percent", "60")
             this.Percent := IsNumber(p) ? Max(0, Min(100, Integer(p))) : 60
             m := Trim(IniRead(IniPath, "TaskbarDim", "Monitors", "all"))
             this.Monitors := (m = "") ? "all" : m
-            sty := StrLower(Trim(IniRead(IniPath, "TaskbarDim", "Style", "transparent")))
+            sty := StrLower(Trim(IniRead(IniPath, "TaskbarDim", "Style", "darken")))
             this.Style := (sty = "darken") ? "darken" : "transparent"
             this.NoHoverUndim := (IniRead(IniPath, "TaskbarDim", "NoHoverUndim", "0") = "1")
         }
