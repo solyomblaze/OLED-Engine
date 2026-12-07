@@ -14,14 +14,16 @@ class QuickSetup {
     static DimDelays  := [30, 60, 90, 120, 300, 600]
     static HideDelays := [5, 10, 30, 60]
     static TbLevels   := [30, 60, 85, 100]
+    static SgLevels   := [25, 40, 60, 80]          ; static-element layer strength (%)
+    static SgLearn    := [45, 90, 180, 300]        ; how long a part must stay unchanged (s)
     static _Last      := ""
     static _Vals      := Map()    ; drop-down hwnd -> the value behind each of its rows
 
-    ; One-click profiles. dim / hide in seconds, tb in percent (0 = taskbar dimming off).
+    ; One-click profiles. dim / hide in seconds, tb / sg in percent (0 = off).
     static Profiles := Map(
-        "Ajánlott",  {auto: 1, dim: 90,  icons: 1, cursor: 1, hide: 10, browser: 1, tb: 60},
-        "Kíméletes", {auto: 1, dim: 300, icons: 1, cursor: 0, hide: 30, browser: 0, tb: 30},
-        "Minden ki", {auto: 0, dim: 0,   icons: 0, cursor: 0, hide: 0,  browser: 0, tb: 0}
+        "Ajánlott",  {sg: 40, auto: 1, dim: 90,  icons: 1, cursor: 1, hide: 10, browser: 1, tb: 60},
+        "Kíméletes", {sg: 25, auto: 1, dim: 300, icons: 1, cursor: 0, hide: 30, browser: 0, tb: 30},
+        "Minden ki", {sg: 0,  auto: 0, dim: 0,   icons: 0, cursor: 0, hide: 0,  browser: 0, tb: 0}
     )
 
     ; refs: auto, autoSync, sdrDesk, hdrDesk, deskHide, cursorHide, deskIdle, deskSync, startWin,
@@ -29,73 +31,93 @@ class QuickSetup {
     ; Returns a function that re-reads the detailed controls into this page.
     static Build(g, lay, dark, refs) {
         q := {refs: refs, filling: false}
-        ddlW := 150
+        ddlW := 160
         ddlX := lay.ir - ddlW
         rowW := ddlX - lay.ix - 12
         descX := lay.ix + 46
-        descW := lay.ir - descX
+        descW := ddlX - descX - 12
+        pitch := 52
 
-        ttl := g.AddText("x" lay.bx " y42 w" lay.bw " h28 +0x100", "Gyors beállítás")
-        StyleControlTheme(ttl, dark)
-        ttl.SetFont("s13 bold", "Segoe UI")
-        sub := g.AddText("x" lay.bx " y72 w" lay.bw " +0x100", "A legfontosabb OLED-védelmek egy helyen. A részletek a többi fülön vannak; a mentés itt is az Apply vagy a Save && Close gombbal megy.")
-        StyleControlTheme(sub, dark, true)
-
-        lblPre := g.AddText("x" lay.bx " y110 w92 +0x100", "Előbeállítás:")
+        ; ---- one-click profiles ----------------------------------------------------------
+        y := 48
+        lblPre := g.AddText("x" lay.bx " y" (y + 5) " w92 +0x100", "Előbeállítás:")
         StyleControlTheme(lblPre, dark)
         bx := lay.bx + 96
         for name in ["Ajánlott", "Kíméletes", "Minden ki"] {
-            b := g.AddButton("x" bx " y104 w104 h28", name)
+            b := g.AddButton("x" bx " y" y " w104 h28", name)
             StyleControlTheme(b, dark)
             b.OnEvent("Click", QuickSetup._ProfileHandler(q, name))
             bx += 112
         }
-        RegisterTip(lblPre, "Ajánlott: 90 mp után fekete, ikonok és kurzor 10 mp, böngészősáv, tálca 60%.`nKíméletes: 5 perc után fekete, ikonok 30 mp, tálca 30%.`nMinden ki: minden védelem kikapcsol.")
+        RegisterTip(lblPre, "Ajánlott: statikus elemek 40%, 90 mp után fekete, ikonok és kurzor 10 mp, böngészősáv, tálca 60%.`nKíméletes: statikus elemek 25%, 5 perc után fekete, ikonok 30 mp, tálca 30%.`nMinden ki: minden védelem kikapcsol.")
+        y += 42
+
+        ; ---- Automatikus védelem (new: scripts\StaticGuard.cs) ----------------------------
+        AddSectionBox(g, lay.bx, y, lay.bw, 124, "Automatikus védelem", dark)
+        q.sg := QuickSetup._Row(g, dark, lay.ix, y + 24, rowW, descX, descW, "Statikus elemek sötétítése"
+            , "Oldalsáv, címsor, állapotsor, fülsor: amit mozdulatlannak lát, magától halványítja. Ha fölé viszed az egeret, kivilágosodik.")
+        q.sgDdl := g.AddDDL("x" ddlX " y" (y + 22) " w" ddlW " r6", [])
+        StyleControlTheme(q.sgDdl, dark)
+        q.sgLearn := g.AddDDL("x" ddlX " y" (y + 56) " w" ddlW " r6", [])
+        StyleControlTheme(q.sgLearn, dark)
+        RegisterTip(q.sgLearn, "Mennyi ideig kell egy résznek változatlannak maradnia (miközben az ablak többi része változik), mielőtt halványodik.")
+        q.sgShow := g.AddButton("x" descX " y" (y + 88) " w128 h26", "Megmutatom")
+        StyleControlTheme(q.sgShow, dark)
+        RegisterTip(q.sgShow, "4 másodpercig kékkel jelöli, mit sötétít most a program.")
+        sgHint := g.AddText("x" (descX + 138) " y" (y + 93) " w" (ddlX - descX - 150) " +0x100", "Kékkel jelöli 4 mp-ig, amit most sötétít.")
+        StyleControlTheme(sgHint, dark, true)
+        y += 124 + 12
 
         ; ---- Tétlenségkor -------------------------------------------------------------
-        AddSectionBox(g, lay.bx, 146, lay.bw, 248, "Tétlenségkor", dark)
-        q.auto := QuickSetup._Row(g, dark, lay.ix, 170, rowW, descX, descW, "Tétlen elsötétítés"
-            , "Ha nem nyúlsz a géphez, a kép teljesen fekete lesz (#000000). Egérmozdulatra visszajön.")
-        q.dimDdl := g.AddDDL("x" ddlX " y168 w" ddlW " r8", [])
+        AddSectionBox(g, lay.bx, y, lay.bw, 24 + 4 * pitch, "Tétlenségkor", dark)
+        q.auto := QuickSetup._Row(g, dark, lay.ix, y + 24, rowW, descX, descW, "Tétlen elsötétítés"
+            , "Ha nem nyúlsz a géphez, a kép teljesen fekete lesz. Videó közben nem.")
+        q.dimDdl := g.AddDDL("x" ddlX " y" (y + 22) " w" ddlW " r8", [])
         StyleControlTheme(q.dimDdl, dark)
 
-        q.icons := QuickSetup._Row(g, dark, lay.ix, 224, rowW, descX, descW, "Asztali ikonok elrejtése"
+        q.icons := QuickSetup._Row(g, dark, lay.ix, y + 24 + pitch, rowW, descX, descW, "Asztali ikonok elrejtése"
             , "Az asztal ikonjai eltűnnek, amíg nem használod a gépet.")
-        q.hideDdl := g.AddDDL("x" ddlX " y222 w" ddlW " r6", [])
+        q.hideDdl := g.AddDDL("x" ddlX " y" (y + 22 + pitch) " w" ddlW " r6", [])
         StyleControlTheme(q.hideDdl, dark)
 
-        q.cursor := QuickSetup._Row(g, dark, lay.ix, 278, rowW, descX, descW, "Kurzor elrejtése"
+        q.cursor := QuickSetup._Row(g, dark, lay.ix, y + 24 + 2 * pitch, rowW, descX, descW, "Kurzor elrejtése"
             , "Az ikonokkal együtt tűnik el. Bal Ctrl + Bal Alt + C mindig visszahozza.")
 
-        q.browser := QuickSetup._Row(g, dark, lay.ix, 332, rowW, descX, descW, "Böngésző fül- és címsor"
-            , "Pár mp tétlenség után fekete lesz a böngésző teteje; a weboldal tartalma látszik.")
+        q.browser := QuickSetup._Row(g, dark, lay.ix, y + 24 + 3 * pitch, rowW, descX, descW, "Böngésző fül- és címsor"
+            , "Pár mp tétlenség után fekete lesz a böngésző teteje; az oldal tartalma látszik.")
+        y += 24 + 4 * pitch + 12
 
         ; ---- Folyamatosan --------------------------------------------------------------
-        AddSectionBox(g, lay.bx, 406, lay.bw, 140, "Folyamatosan", dark)
-        q.tb := QuickSetup._Row(g, dark, lay.ix, 430, rowW, descX, descW, "Tálca sötétítése"
+        AddSectionBox(g, lay.bx, y, lay.bw, 24 + 2 * pitch, "Folyamatosan", dark)
+        q.tb := QuickSetup._Row(g, dark, lay.ix, y + 24, rowW, descX, descW, "Tálca sötétítése"
             , "A tálca mindig sötétebb; ha fölé viszed az egeret, kivilágosodik.")
-        q.tbDdl := g.AddDDL("x" ddlX " y428 w" ddlW " r6", [])
+        q.tbDdl := g.AddDDL("x" ddlX " y" (y + 22) " w" ddlW " r6", [])
         StyleControlTheme(q.tbDdl, dark)
 
-        zl := g.AddText("x" descX " y486 w" (ddlX - descX - 12) " +0x100", "App-zónák")
+        zl := g.AddText("x" descX " y" (y + 24 + pitch) " w" descW " +0x100", "Kézi zónák")
         StyleControlTheme(zl, dark)
         zl.SetFont("bold")
-        zd := g.AddText("x" descX " y510 w" (ddlX - descX - 12) " +0x100", "Discord-oldalsáv, IDE-panel, HUD: rajzolj rájuk sötét területet.")
+        zd := g.AddText("x" descX " y" (y + 48 + pitch) " w" descW " +0x100", "Amit az automatika nem talál meg (pl. játék-HUD): rajzolj rá sötét területet.")
         StyleControlTheme(zd, dark, true)
-        btnZones := g.AddButton("x" ddlX " y484 w" ddlW " h28", "Zónák szerkesztése...")
+        btnZones := g.AddButton("x" ddlX " y" (y + 22 + pitch) " w" ddlW " h28", "Zónák szerkesztése...")
         StyleControlTheme(btnZones, dark)
         btnZones.OnEvent("Click", (*) => refs.openTab.Call(refs.zonesTab))
+        y += 24 + 2 * pitch + 12
 
         ; ---- Indítás -------------------------------------------------------------------
-        AddSectionBox(g, lay.bx, 558, lay.bw, 86, "Indítás", dark)
-        q.start := QuickSetup._Row(g, dark, lay.ix, 582, rowW, descX, descW, "Indítás a Windows-zal"
+        AddSectionBox(g, lay.bx, y, lay.bw, 24 + pitch, "Indítás", dark)
+        q.start := QuickSetup._Row(g, dark, lay.ix, y + 24, rowW, descX, descW, "Indítás a Windows-zal"
             , "Bejelentkezéskor magától elindul, és a tálcán fut.")
-        btnGuide := g.AddButton("x" ddlX " y580 w" ddlW " h28", "Kézikönyv")
+        btnGuide := g.AddButton("x" ddlX " y" (y + 22) " w" ddlW " h28", "Kézikönyv")
         StyleControlTheme(btnGuide, dark)
         btnGuide.OnEvent("Click", (*) => QuickSetup._OpenGuide())
         RegisterTip(btnGuide, "Megnyitja a kézikönyvet (docs\kezikonyv.html) a böngészőben.")
 
         ; ---- events ----------------------------------------------------------------------
+        q.sg.OnEvent("Click", (*) => QuickSetup._SetStatic(q, q.sg.Value))
+        q.sgDdl.OnEvent("Change", (*) => MarkSettingsDirty())
+        q.sgLearn.OnEvent("Change", (*) => MarkSettingsDirty())
+        q.sgShow.OnEvent("Click", (*) => StaticGuardCtl.Preview())
         q.auto.OnEvent("Click", (*) => QuickSetup._SetAuto(q, q.auto.Value))
         q.dimDdl.OnEvent("Change", (*) => QuickSetup._SetDim(q, QuickSetup._DdlSeconds(q.dimDdl)))
         q.icons.OnEvent("Click", (*) => QuickSetup._SetIcons(q, q.icons.Value))
@@ -106,12 +128,36 @@ class QuickSetup {
         q.tbDdl.OnEvent("Change", (*) => QuickSetup._SetTbLevel(q, QuickSetup._DdlSeconds(q.tbDdl)))
         q.start.OnEvent("Click", (*) => (refs.startWin.Value := q.start.Value, MarkSettingsDirty()))
 
+        ; the static-element switch has no detailed tab: this page holds its draft, Apply saves it
+        q.sg.Value := StaticGuardCtl.Enabled ? 1 : 0
+        QuickSetup._FillDdl(q.sgDdl, QuickSetup.SgLevels, StaticGuardCtl.Percent, "sg")
+        QuickSetup._FillDdl(q.sgLearn, QuickSetup.SgLearn, StaticGuardCtl.LearnSec, "learn")
+        QuickSetup._SyncStatic(q)
+        StaticGuardCtl.Ui := {chk: q.sg, getPct: () => QuickSetup._DdlSeconds(q.sgDdl), getLearn: () => QuickSetup._DdlSeconds(q.sgLearn)}
+
         QuickSetup._Last := q    ; last built page (handy for tests)
         refresh := () => QuickSetup._Refresh(q)
         refresh()
         return refresh
     }
 
+    static _SetStatic(q, on) {
+        q.sg.Value := on ? 1 : 0
+        QuickSetup._SyncStatic(q)
+        MarkSettingsDirty()
+    }
+
+    static _SetStaticLevel(q, pct) {
+        QuickSetup._FillDdl(q.sgDdl, QuickSetup.SgLevels, pct, "sg")
+        MarkSettingsDirty()
+    }
+
+    static _SyncStatic(q) {
+        on := !!q.sg.Value
+        try q.sgDdl.Enabled := on
+        try q.sgLearn.Enabled := on
+        try q.sgShow.Enabled := on
+    }
     ; A switch with a bold label and a muted one-line description under it.
     static _Row(g, dark, x, y, w, descX, descW, label, desc) {
         chk := g.AddCheckbox("x" x " y" y " w" w, label)
@@ -128,6 +174,10 @@ class QuickSetup {
 
     static _ApplyProfile(q, name) {
         p := QuickSetup.Profiles[name]
+        if p.sg {
+            QuickSetup._SetStaticLevel(q, p.sg)
+        }
+        QuickSetup._SetStatic(q, p.sg ? 1 : 0)
         if p.auto {
             QuickSetup._SetDim(q, p.dim)
         }
@@ -273,6 +323,12 @@ class QuickSetup {
     }
 
     static _Label(v, kind) {
+        if (kind = "sg") {
+            return (v = 25) ? "Enyhe (25%)" : (v = 40) ? "Közepes (40%)" : (v = 60) ? "Erős (60%)" : (v = 80) ? "Nagyon erős (80%)" : v "%"
+        }
+        if (kind = "learn") {
+            return (v = 45) ? "Gyors tanulás (45 mp)" : (v = 90) ? "Normál (1,5 perc)" : (v = 180) ? "Óvatos (3 perc)" : (v = 300) ? "Nagyon óvatos (5 perc)" : QuickSetup._Label(v, "time")
+        }
         if (kind = "pct") {
             return (v = 30) ? "Enyhe (30%)" : (v = 60) ? "Közepes (60%)" : (v = 85) ? "Erős (85%)" : (v = 100) ? "Fekete (100%)" : v "%"
         }

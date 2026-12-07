@@ -99,6 +99,7 @@ CleanupOnExit(exitReason, exitCode) {
         (*) => StopDesktopIconWinEventHook(),
         (*) => RestoreWindowsTaskbarAutoHideOnExit(),
         (*) => TaskbarDimming.Shutdown(),
+        (*) => StaticGuardCtl.Stop(),
         (*) => UnregisterSessionLockHook(),
         (*) => UnregisterAllMonitorHotkeys(),
         (*) => SaveOledCareState(),

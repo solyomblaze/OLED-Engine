@@ -74,7 +74,7 @@ footer a,.band a{color:var(--teal)}
 <p class="lead">Az OLED Engine háromféleképpen véd a beégés ellen: <b>tétlenségkor elsötétít</b>, a <b>mindig ott lévő elemeket</b> (tálca, ikonok, böngészősáv, app-panelek) eltakarja, és <b>figyeli a pixelfrissítést</b>. A gépeden egy monitor van: MSI MPG 341QR X36, 3440×1440, 360 Hz, HDR. Lent látod, mi sötétül el, ahogy telik a tétlen idő.</p>
 </div></header>
 
-<nav class="scroll" aria-label="Fejezetek"><a href="#mukodes">Hogyan működik</a><a href="#beallitva">Amit bekapcsoltam</a><a href="#funkciok">Mit tud</a><a href="#lepesek">Beállítás</a><a href="#billentyuk">Billentyűk</a><a href="#monitor">A monitor saját védelme</a><a href="#kovetkezo">Gyors fül</a></nav>
+<nav class="scroll" aria-label="Fejezetek"><a href="#mukodes">Hogyan működik</a><a href="#beallitva">Amit bekapcsoltam</a><a href="#funkciok">Mit tud</a><a href="#lepesek">Beállítás</a><a href="#billentyuk">Billentyűk</a><a href="#monitor">A monitor saját védelme</a><a href="#kovetkezo">Újdonságok</a></nav>
 
 <section class="band" id="mukodes"><div class="wrap">
 <h2>Ahogy telik a tétlen idő</h2>
@@ -142,25 +142,26 @@ footer a,.band a{color:var(--teal)}
 
 <section class="band" id="beallitva"><div class="wrap">
 <h2>Amit bekapcsoltam</h2>
-<p>Ezek a fork alapértékei. Az app újraindítása után élnek; bármikor átírhatod őket a megadott fülön.</p>
+<p>Ezek a fork alapértékei. Az app újraindítása után élnek; bármikor átírhatod őket a beállítások bal oldali menüjének megadott pontjában.</p>
 <div class="scrollx"><table class="stack">
-<thead><tr><th>Védelem</th><th>Beállítás</th><th>Fül</th></tr></thead>
+<thead><tr><th>Védelem</th><th>Beállítás</th><th>Menüpont</th></tr></thead>
 <tbody>
 <tr><td>Tétlen elsötétítés</td><td>Asztalon 90 s után teljes fekete (#000000), SDR-ben és HDR-ben is. Játékban külön idők: SDR 35 s / kompetitív 90 s, HDR 23 s.</td><td class="tab">Monitor 1</td></tr>
-<tr><td>Asztali ikonok</td><td>10 s tétlenség után eltűnnek, mozdulatra visszajönnek.</td><td class="tab">OLED Care</td></tr>
-<tr><td>Kurzor</td><td>10 s után eltűnik. Ha valami beragad: <kbd>Bal Ctrl</kbd>+<kbd>Bal Alt</kbd>+<kbd>C</kbd>.</td><td class="tab">OLED Care</td></tr>
-<tr><td>Tálca</td><td>Folyamatosan 60%-kal sötétebb (Darken: fekete réteg kerül rá). Ha fölé viszed az egeret, kivilágosodik.</td><td class="tab">OLED Care</td></tr>
-<tr><td>Böngésző fül- és címsor</td><td>4 s tétlenség után fekete, a weboldal tartalma látszik tovább.</td><td class="tab">Browser</td></tr>
-<tr><td>App-zónák</td><td>Még nincs. Discord-oldalsávra, IDE-panelre, játék HUD-ra te rajzolod.</td><td class="tab">Zones</td></tr>
-<tr><td>Kijelző kikapcsolása</td><td>Ki. Hosszú tétlenség után a monitort teljesen lekapcsolja.</td><td class="tab">Presets</td></tr>
-<tr><td>Pixel refresh emlékeztető</td><td>Ki. Az MSI magától futtatja a karbantartást.</td><td class="tab">OLED Care</td></tr>
+<tr><td>Asztali ikonok</td><td>10 s tétlenség után eltűnnek, mozdulatra visszajönnek.</td><td class="tab">OLED-gondozás</td></tr>
+<tr><td>Kurzor</td><td>10 s után eltűnik. Ha valami beragad: <kbd>Bal Ctrl</kbd>+<kbd>Bal Alt</kbd>+<kbd>C</kbd>.</td><td class="tab">OLED-gondozás</td></tr>
+<tr><td>Tálca</td><td>Folyamatosan 60%-kal sötétebb (Darken: fekete réteg kerül rá). Ha fölé viszed az egeret, kivilágosodik.</td><td class="tab">OLED-gondozás</td></tr>
+<tr><td>Böngésző fül- és címsor</td><td>4 s tétlenség után fekete, a weboldal tartalma látszik tovább.</td><td class="tab">Böngésző</td></tr>
+<tr><td>Statikus elemek</td><td>Magától megtalálja és 40%-kal halványítja az ablakok mozdulatlan részeit: oldalsáv, címsor, fülsor, állapotsor (VS Code, Claude, Intéző...). Ha fölé viszed az egeret, kivilágosodik.</td><td class="tab">Gyorsbeállítás</td></tr>
+<tr><td>Kézi zónák</td><td>Még nincs. Arra, amit az automatika nem talál meg (pl. játék-HUD), te rajzolod.</td><td class="tab">Zónák</td></tr>
+<tr><td>Kijelző kikapcsolása</td><td>Ki. Hosszú tétlenség után a monitort teljesen lekapcsolja.</td><td class="tab">Profilok</td></tr>
+<tr><td>Pixel refresh emlékeztető</td><td>Ki. Az MSI magától futtatja a karbantartást.</td><td class="tab">OLED-gondozás</td></tr>
 </tbody></table></div>
 </div></section>
 
 <section class="band" id="funkciok"><div class="wrap">
-<h2>Mit tud, fülenként</h2>
+<h2>Mit tud, menüpontonként</h2>
 <div class="scrollx"><table class="stack">
-<thead><tr><th>Funkció</th><th>Mit csinál</th><th>Fül</th></tr></thead>
+<thead><tr><th>Funkció</th><th>Mit csinál</th><th>Menüpont</th></tr></thead>
 <tbody id="feat"></tbody></table></div>
 </div></section>
 
@@ -168,14 +169,14 @@ footer a,.band a{color:var(--teal)}
 <div>
 <h2>Beállítás lépésről lépésre</h2>
 <ol class="how">
-<li><b>Indítás.</b> Az asztali „OLED Engine” ikon. A tálca jobb oldalán megjelenik az ikonja; jobb klikk rá a menü, a Settings a beállítások. A beállítások gyorsbillentyűje <kbd>Bal Ctrl</kbd>+<kbd>Bal Alt</kbd>+<kbd>S</kbd>. Az ablak a <b>Gyors</b> füllel nyílik: a legtöbbször ennyi elég.</li>
-<li><b>Monitor 1 fül:</b> Auto dim when idle bekapcsolva. A négy késleltetés: asztal, sima játék, kompetitív játék, megállított videó. A Dim Level 100% a teljes fekete. A Test Dim 3 másodpercig megmutatja.</li>
-<li><b>OLED Care fül:</b> ikonok és kurzor elrejtése, késleltetés; alatta a tálca-sötétítés szintje és stílusa.</li>
-<li><b>Browser fül:</b> a böngészősáv sötétítése; ha nem fedi le pontosan a sávot, a magasságot böngészőnként állíthatod.</li>
-<li><b>Zones fül:</b> Add Zones..., rákattintasz az ablakra, ráhúzod a téglalapot a fix részre (oldalsáv, HUD), Esc. Appként állítod a sötétséget.</li>
-<li><b>Kivételek:</b> General fül → Never Dim Apps, ha valaminél sosem sötétülhet (például videóhívás). Egyszeri szünethez: tálcaikon → Pause Dimming (5, 15, 30 perc, 1 óra).</li>
-<li><b>Mentés:</b> Apply, vagy Save &amp; Close. Minden a <code>config\settings.ini</code>-be kerül.</li>
-<li><b>Automatikus indítás:</b> General fül → Start with Windows, és ha nem kell az ablak, Start minimized.</li>
+<li><b>Indítás.</b> Az asztali „OLED Engine” ikon. A tálca jobb oldalán megjelenik az ikonja; jobb klikk rá a menü, a Settings a beállítások. A beállítások gyorsbillentyűje <kbd>Bal Ctrl</kbd>+<kbd>Bal Alt</kbd>+<kbd>S</kbd>. Az ablak bal oldalán a menü, a <b>Gyorsbeállítás</b> nyílik meg: a legtöbbször ennyi elég.</li>
+<li><b>Monitor 1:</b> Auto dim when idle bekapcsolva. A négy késleltetés: asztal, sima játék, kompetitív játék, megállított videó. A Dim Level 100% a teljes fekete. A Test Dim 3 másodpercig megmutatja.</li>
+<li><b>OLED-gondozás:</b> ikonok és kurzor elrejtése, késleltetés; alatta a tálca-sötétítés szintje és stílusa.</li>
+<li><b>Böngésző:</b> a böngészősáv sötétítése; ha nem fedi le pontosan a sávot, a magasságot böngészőnként állíthatod.</li>
+<li><b>Zónák:</b> Add Zones..., rákattintasz az ablakra, ráhúzod a téglalapot a fix részre (oldalsáv, HUD), Esc. Appként állítod a sötétséget.</li>
+<li><b>Kivételek:</b> Általános → Never Dim Apps, ha valaminél sosem sötétülhet (például videóhívás). Egyszeri szünethez: tálcaikon → Pause Dimming (5, 15, 30 perc, 1 óra).</li>
+<li><b>Mentés:</b> Alkalmaz, vagy Mentés és bezárás. Minden a <code>config\settings.ini</code>-be kerül.</li>
+<li><b>Automatikus indítás:</b> Általános → Start with Windows (vagy a Gyorsbeállítás kapcsolója), és ha nem kell az ablak, Start minimized.</li>
 </ol>
 </div>
 <div id="billentyuk">
@@ -189,19 +190,24 @@ footer a,.band a{color:var(--teal)}
 <tr><td><kbd>Bal Ctrl</kbd>+<kbd>Bal Alt</kbd>+<kbd>H</kbd></td><td>Diagnosztika és önteszt</td></tr>
 <tr><td><kbd>Bal Ctrl</kbd>+<kbd>Bal Alt</kbd>+<kbd>R</kbd></td><td>Újratöltés</td></tr>
 </tbody></table></div>
-<p style="margin-top:14px">A Hotkeys fülön kioszthatsz egy <b>Peek</b> billentyűt (nyomva tartva minden felvilágosodik) és egy <b>Toggle All</b> billentyűt is. A jobb Alt (AltGr) szabad marad, a magyar karakterek gépelése nem ütközik.</p>
+<p style="margin-top:14px">A Billentyűk menüpontban kioszthatsz egy <b>Peek</b> billentyűt (nyomva tartva minden felvilágosodik) és egy <b>Toggle All</b> billentyűt is. A jobb Alt (AltGr) szabad marad, a magyar karakterek gépelése nem ütközik.</p>
 <div id="monitor">
 <h3>A monitor saját védelme</h3>
 <p>Az MSI saját OLED-védelmeit (pixel shift, panelfrissítés) a monitor menüjében hagyd bekapcsolva. Az OLED Engine ezeket kiegészíti: amit lefed, az ki sem kopik, így a panelnek kevesebbet kell kiegyenlítenie.</p>
-<p class="warn">A legnagyobb kockázat a hónapokig ugyanott álló világos elem: a tálca, a böngésző címsora és az app-oldalsávok. Ezekre van a tálca-sötétítés, a Browser és a Zones fül.</p>
+<p class="warn">A legnagyobb kockázat a hónapokig ugyanott álló világos elem: a tálca, a böngésző címsora és az app-oldalsávok. Ezekre van a tálca-sötétítés, a böngészősáv, és az oldalsávokra az automatikus statikuselem-védelem.</p>
 </div>
 </div>
 </div></section>
 
 <section class="band" id="kovetkezo"><div class="wrap">
-<h2>Első saját update: a Gyors fül</h2>
-<p>A beállítások ablak most a <b>Gyors</b> füllel nyílik, magyarul. Egy képernyőn van a hat legfontosabb kapcsoló: tétlen elsötétítés a késleltetéssel, ikonok, kurzor, böngészősáv, tálca a sötétség fokával, és indítás a Windows-zal. Mindegyik alatt egy mondat elmondja, mit csinál. Innen nyílik a Zónák szerkesztése és ez a kézikönyv is.</p>
-<p>Felül három előbeállítás: <b>Ajánlott</b> (90 mp után fekete, ikonok és kurzor 10 mp, böngészősáv, tálca 60%), <b>Kíméletes</b> (5 perc után fekete, ikonok 30 mp, kurzor marad, tálca 30%) és <b>Minden ki</b>. A Gyors fül nem ment külön: ugyanazokat a kapcsolókat állítja, mint a részletes fülek, így az Apply és a Save &amp; Close ugyanúgy működik.</p>
+<h2>Újdonságok</h2>
+<h3>2. Statikus elemek automatikusan, új beállítóablak</h3>
+<p><b>Statikus elemek sötétítése.</b> Kétmásodpercenként kis felbontásban megnézi a képernyőt. Ami egy ablakon belül másfél percig nem változott, miközben az ablak többi része legalább ötször igen, és az ablak széléhez tapad (oldalsáv, címsor, fülsor, állapotsor), arra egy átkattintható fekete réteget tesz. Ha fölé viszed az egeret, kivilágosodik; ha az ablak mozog vagy bezárod, a réteg azonnal eltűnik. Teljes képernyős játék és videó alatt nem fut, 20 mp tétlenség után sem (akkor a tétlen elsötétítés dolgozik). A réteg nem kerül képernyőképre és képernyőmegosztásba.</p>
+<p>A Gyorsbeállítás <b>Automatikus védelem</b> részén állítod: erősség (Enyhe 25%, Közepes 40%, Erős 60%, Nagyon erős 80%) és tanulási idő (45 mp-től 5 percig). A <b>Megmutatom</b> gomb 4 másodpercig kékkel jelöli, amit éppen sötétít. Ha egy programban zavar: <code>config\settings.ini</code>, <code>[StaticGuard]</code> rész, <code>Exclude=program.exe</code>.</p>
+<p><b>Új beállítóablak.</b> A 12 fül helyett bal oldali, ikonos menü magyar nevekkel, három csoportban (Védelem, Testreszabás, Rendszer), felül az oldal címe, a gombok magyarul. Ha esedékes a pixelfrissítés, az OLED-gondozás mellett piros pötty jelzi. Az ablak már csak kész állapotban jelenik meg.</p>
+<h3>1. Gyorsbeállítás</h3>
+<p>Egy képernyőn a legfontosabb kapcsolók: tétlen elsötétítés a késleltetéssel, ikonok, kurzor, böngészősáv, tálca a sötétség fokával, statikus elemek, és indítás a Windows-zal. Mindegyik alatt egy mondat elmondja, mit csinál. Innen nyílik a Zónák szerkesztése és ez a kézikönyv is.</p>
+<p>Felül három előbeállítás: <b>Ajánlott</b> (90 mp után fekete, ikonok és kurzor 10 mp, böngészősáv, tálca 60%, statikus elemek 40%), <b>Kíméletes</b> (5 perc után fekete, ikonok 30 mp, kurzor marad, tálca 30%, statikus elemek 25%) és <b>Minden ki</b>. Nem ment külön: ugyanazokat a kapcsolókat állítja, mint a részletes oldalak, így az Alkalmaz és a Mentés és bezárás ugyanúgy működik.</p>
 </div></section>
 
 <footer class="band"><div class="wrap">OLED Engine 2.4.0, saját fork: <a href="https://github.com/solyomblaze/OLED-Engine">github.com/solyomblaze/OLED-Engine</a>. Eredeti szerző: dxrksin (MIT).</div></footer>
@@ -209,42 +215,44 @@ footer a,.band a{color:var(--teal)}
 <script>
 {
 const stops=[
- {t:'0 s',label:'Használat',txt:'Dolgozol: csak a tálca és a beállított zónák sötétek, folyamatosan.'},
+ {t:'0 s',label:'Használat',txt:'Dolgozol: a tálca, a mozdulatlan oldalsávok és címsorok, meg a beállított zónák sötétebbek, folyamatosan.'},
  {t:'4 s',label:'Böngészősáv',txt:'4 másodperc után a böngésző fül- és címsora fekete lesz.'},
  {t:'10 s',label:'Ikonok, kurzor',txt:'10 másodperc után eltűnnek az asztali ikonok és a kurzor.'},
  {t:'90 s',label:'Teljes fekete',txt:'90 másodperc után az egész kép #000000: az OLED pixelek kikapcsolnak. Egérmozdulatra visszajön.'},
- {t:'30 perc',label:'Kijelző ki',txt:'Ha bekapcsolod a Presets fülön: hosszú tétlenség után a monitor teljesen lekapcsol, és lefuttathatja a saját karbantartását.'}
+ {t:'30 perc',label:'Kijelző ki',txt:'Ha bekapcsolod a Profilok menüpontban: hosszú tétlenség után a monitor teljesen lekapcsol, és lefuttathatja a saját karbantartását.'}
 ];
 const leg=[
  {c:'#7f8a8f',n:'Tálca',f:s=>s>=3?'fekete':'60%-kal sötétebb',on:s=>true},
- {c:'#00c4c4',n:'App-zóna (pl. chat oldalsáv)',f:s=>s>=3?'fekete':'sötét, ha megrajzolod',on:s=>true},
+ {c:'#00c4c4',n:'Statikus elem (oldalsáv, címsor)',f:s=>s>=3?'fekete':'40%-kal halványabb',on:s=>true},
+ {c:'#4f9da6',n:'Kézi zóna (pl. játék-HUD)',f:s=>s>=3?'fekete':'sötét, ha megrajzolod',on:s=>true},
  {c:'#dfe3e6',n:'Böngésző fül- és címsor',f:s=>s>=1?'fekete':'látszik',on:s=>s>=1},
  {c:'#d9e4e7',n:'Asztali ikonok',f:s=>s>=2?'rejtve':'látszanak',on:s=>s>=2},
  {c:'#ffffff',n:'Kurzor',f:s=>s>=2?'rejtve':'látszik',on:s=>s>=2},
  {c:'#0d3640',n:'Teljes kép',f:s=>s>=4?'kijelző ki':s>=3?'#000000':'normál',on:s=>s>=3}
 ];
 const feat=[
- ['Gyors beállítás','A hat fő védelem egy képernyőn, magyarul, három előbeállítással (Ajánlott, Kíméletes, Minden ki).','Gyors'],
+ ['Gyorsbeállítás','A fő védelmek egy képernyőn, magyarul, három előbeállítással (Ajánlott, Kíméletes, Minden ki).','Gyorsbeállítás'],
+ ['Statikus elemek','Magától megtalálja az ablakok mozdulatlan, szélhez tapadó részeit (oldalsáv, címsor, állapotsor), és halványítja őket. Egér fölött kivilágosodik.','Gyorsbeállítás'],
  ['Tétlen elsötétítés','Ha nem nyúlsz egérhez és billentyűhöz, a megadott idő után elsötétíti vagy teljes feketére váltja a képet. Külön idő asztalra, sima játékra, kompetitív játékra és megállított videóra.','Monitor 1'],
  ['SDR és HDR profil','HDR-ben más idők és sötétség, mint SDR-ben. Kompetitív játék indulásakor HDR-ről SDR-re vált, ha kéred.','Monitor 1'],
  ['Sötétség és áttűnés','Dim Level 0–100% (100% = #000000), Fade Speed, Gentle dim: pár másodperccel előtte félhomállyal figyelmeztet.','Monitor 1'],
  ['Mi ébreszt','Egérmozgás, kattintás vagy mindkettő; az All monitors bekapcsolásával egy mozdulat minden monitort felébreszt.','Monitor 1'],
- ['Ikonok és kurzor','Tétlenségkor elrejti az asztali ikonokat és a kurzort; átnevezés vagy jobb klikkes menü közben nem nyúl hozzájuk.','OLED Care'],
- ['Tálca-sötétítés','Transparent (átlátszó tálca, fekete háttérképpel ideális) vagy Darken (fekete réteg a tálcán). Teljes képernyős játéknál, videónál magától visszaáll.','OLED Care'],
- ['Pixel refresh emlékeztető','Számolja a nem sötétített időt, és szól, ha esedékes a monitor menüjéből indítható pixelfrissítés. Utána a Mark Pixel Refreshed nullázza.','OLED Care'],
- ['Böngészősáv-sötétítés','Fül- és címsor (oldalsávokkal együtt, ha kéred) fekete, ha pár másodpercig nem használod. Lehet csak videó alatt is.','Browser'],
- ['Zónák','Bármely app tetszőleges részére téglalap vagy szabadkézi zóna; követi az ablakot. Zónánként: invertálás, élekhez rögzítés, egér fölött kivilágosodik, lágy szél.','Zones'],
- ['Presetek','App-alapú profilok: amíg egy program fut vagy előtérben van, más idők és sötétség, vagy „sosem sötétít”. Tálca automatikus elrejtése presetenként.','Presets'],
- ['Kijelző kikapcsolása','Hosszú tétlenség után a monitor teljesen lekapcsol (DDC/CI-on vagy a Windows saját kikapcsolásával); videó és játék alatt nem.','Presets'],
- ['Never Dim Apps','Programok, amelyek mellett sosem sötétít; :F :M :W :B :N utótaggal csak teljes képernyőn, maximalizálva stb. Képernyőmegosztás és stream alatt is ébren tart.','General'],
- ['Indítás és megjelenés','Indítás a Windows-zal, tálcára minimalizálva, rendszergazdaként; téma és színek; mentés, visszaállítás, export.','General'],
- ['Game Mode és G-Sync','Játék indulásakor bezár megadott programokat, kilépéskor újraindítja őket; G-Sync ki/be NVIDIA Profile Inspectorral (rendszergazdai futás kell).','Automation'],
- ['Billentyűk','Monitoronkénti elsötétítés, Peek, Toggle All, kurzor vissza, diagnosztika, beállítások.','Hotkeys'],
- ['Statisztika','Aktív és sötétített idő naponta, heti riport, grafikon, CSV export.','Stats'],
- ['Súgó és frissítés','Verzió, napló, önteszt; a frissítés csak a saját forkodat nézi.','Help / About']
+ ['Ikonok és kurzor','Tétlenségkor elrejti az asztali ikonokat és a kurzort; átnevezés vagy jobb klikkes menü közben nem nyúl hozzájuk.','OLED-gondozás'],
+ ['Tálca-sötétítés','Transparent (átlátszó tálca, fekete háttérképpel ideális) vagy Darken (fekete réteg a tálcán). Teljes képernyős játéknál, videónál magától visszaáll.','OLED-gondozás'],
+ ['Pixel refresh emlékeztető','Számolja a nem sötétített időt, és szól, ha esedékes a monitor menüjéből indítható pixelfrissítés. Utána a Mark Pixel Refreshed nullázza.','OLED-gondozás'],
+ ['Böngészősáv-sötétítés','Fül- és címsor (oldalsávokkal együtt, ha kéred) fekete, ha pár másodpercig nem használod. Lehet csak videó alatt is.','Böngésző'],
+ ['Zónák','Bármely app tetszőleges részére téglalap vagy szabadkézi zóna; követi az ablakot. Zónánként: invertálás, élekhez rögzítés, egér fölött kivilágosodik, lágy szél.','Zónák'],
+ ['Presetek','App-alapú profilok: amíg egy program fut vagy előtérben van, más idők és sötétség, vagy „sosem sötétít”. Tálca automatikus elrejtése presetenként.','Profilok'],
+ ['Kijelző kikapcsolása','Hosszú tétlenség után a monitor teljesen lekapcsol (DDC/CI-on vagy a Windows saját kikapcsolásával); videó és játék alatt nem.','Profilok'],
+ ['Never Dim Apps','Programok, amelyek mellett sosem sötétít; :F :M :W :B :N utótaggal csak teljes képernyőn, maximalizálva stb. Képernyőmegosztás és stream alatt is ébren tart.','Általános'],
+ ['Indítás és megjelenés','Indítás a Windows-zal, tálcára minimalizálva, rendszergazdaként; téma és színek; mentés, visszaállítás, export.','Általános'],
+ ['Game Mode és G-Sync','Játék indulásakor bezár megadott programokat, kilépéskor újraindítja őket; G-Sync ki/be NVIDIA Profile Inspectorral (rendszergazdai futás kell).','Automatizálás'],
+ ['Billentyűk','Monitoronkénti elsötétítés, Peek, Toggle All, kurzor vissza, diagnosztika, beállítások.','Billentyűk'],
+ ['Statisztika','Aktív és sötétített idő naponta, heti riport, grafikon, CSV export.','Statisztika'],
+ ['Súgó és frissítés','Verzió, napló, önteszt; a frissítés csak a saját forkodat nézi.','Súgó és névjegy']
 ];
 const el=id=>document.getElementById(id);
-el('feat').innerHTML=feat.map(r=>`<tr><td data-l="Funkció">${r[0]}</td><td data-l="Mit csinál">${r[1]}</td><td class="tab" data-l="Fül">${r[2]}</td></tr>`).join('');
+el('feat').innerHTML=feat.map(r=>`<tr><td data-l="Funkció">${r[0]}</td><td data-l="Mit csinál">${r[1]}</td><td class="tab" data-l="Menüpont">${r[2]}</td></tr>`).join('');
 const ic=[];for(let i=0;i<5;i++){const y=50+i*104;ic.push(`<rect x="40" y="${y}" width="62" height="58" rx="10"/><rect x="34" y="${y+68}" width="74" height="9" rx="4" opacity=".7"/>`)}
 el('icons').innerHTML=ic.join('');
 el('steps').innerHTML=stops.map((s,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${s.t} · ${s.label}</button>`).join('');

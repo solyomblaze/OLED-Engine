@@ -42,6 +42,8 @@ LiveStatusFast                     := false     ; true while the Live Status is 
 #Include scripts\PanelZones.ahk
 #Include scripts\UsageStats.ahk
 #Include scripts\QuickSetup.ahk
+#Include scripts\StaticGuard.ahk
+#Include scripts\NavRail.ahk
 Browser_Dim_Fade_Ms := 350
 BrowserPreviewFadeMs := 350
 
@@ -394,6 +396,7 @@ InitAppDirectoriesAndAssets()
 LoadSettingsFromIni()
 
 TaskbarDimming.Init()
+StaticGuardCtl.Init()    ; [fork] automatic static-element dimming (scripts\StaticGuard.ahk, runs in its own process)
 
 ZoneDimming.Init(
     BrowserLivePreview,
@@ -4426,8 +4429,7 @@ OpenSettingsGui(initialTab := 0) {
         if IsObject(SettingsGui) {
             try {
                 if (initialTab >= 1) {
-                    SettingsTabsCtrl.Value := initialTab
-                    SetStatusBannerText(GetDefaultBannerForTab(initialTab))
+                    NavRail.Go(initialTab)    ; [fork] switches the page, the menu and the title together
                 }
                 SettingsGui.Show()
                 SyncLiveHdrIndicators()
@@ -4527,33 +4529,19 @@ OpenSettingsGui(initialTab := 0) {
         tabNames.Push("Help / About")
         SettingsTabDefaultBanner[aboutTabIdx] := ""
 
-        tabs := g.AddTab3("x16 y14 w660 h" tabH " -Wrap +0x2000" (UI_Flat_Tabs ? " +0x100" : ""), tabNames)
-        tabItemW := Max(72, Min(110, Floor(652 / tabNames.Length)))
-        SendMessage(0x1329, 0, tabItemW | (28 << 16), tabs)   ; TCM_SETITEMSIZE
+        ; [fork] The pages still live on a tab control, but its strip is never shown: the menu on the left
+        ; (scripts\NavRail.ahk) picks the page. The control is built at x16 like before and moved next to the
+        ; menu once every page is built (moving a Tab3 moves its pages with it). The names below stay English:
+        ; other files find their tab by name (App Automation.ahk: "Automation").
+        navW := 208
+        tabs := g.AddTab3("x16 y14 w660 h" tabH " -Wrap +0x2000 -Tabstop" (UI_Flat_Tabs ? " +0x100" : ""), tabNames)
+        SendMessage(0x1329, 0, 40 | (28 << 16), tabs)   ; TCM_SETITEMSIZE: small items, the strip is hidden anyway
         StyleControlTheme(tabs, UI_Dark_Mode)
         SettingsTabsCtrl := tabs
-
-        ; Size the tab strip first: its width decides the width of everything inside the tabs.
-        rcLastTab := Buffer(16, 0)
-        SendMessage(0x130A, tabNames.Length - 1, rcLastTab, tabs.Hwnd)   ; TCM_GETITEMRECT
-        dpiScale := A_ScreenDPI / 96
-        exactTabW := Max(522, Round(NumGet(rcLastTab, 8, "Int") / dpiScale) + 4)
+        exactTabW := 800
         tabs.Move(, , exactTabW)
-        if UI_Flat_Tabs {
-            ; Windows draws a square outline around every tab and a frame around the page, outside our rounded pills.
-            ; Clip the control to the union of the pill shapes only, so none of that native drawing can show.
-            ; The page contents are separate sibling controls, so they are unaffected.
-            hRgn := DllCall("gdi32\CreateRectRgn", "Int", 0, "Int", 0, "Int", 0, "Int", 0, "Ptr")
-            Loop tabNames.Length {
-                rci := Buffer(16, 0)
-                SendMessage(0x130A, A_Index - 1, rci, tabs.Hwnd)    ; TCM_GETITEMRECT
-                pillRgn := DllCall("gdi32\CreateRoundRectRgn", "Int", NumGet(rci, 0, "Int") + 2, "Int", NumGet(rci, 4, "Int") + 2
-                    , "Int", NumGet(rci, 8, "Int") - 1, "Int", NumGet(rci, 12, "Int") - 2, "Int", 15, "Int", 15, "Ptr")    ; [tab-line] bottom pulled up 2 px so Windows' own line under each tab is clipped away
-                DllCall("gdi32\CombineRgn", "Ptr", hRgn, "Ptr", hRgn, "Ptr", pillRgn, "Int", 2)    ; RGN_OR
-                DllCall("gdi32\DeleteObject", "Ptr", pillRgn)
-            }
-            DllCall("user32\SetWindowRgn", "Ptr", tabs.Hwnd, "Ptr", hRgn, "Int", 1)    ; Windows owns the region now
-        }
+        ; an empty region: neither the strip nor Windows' page frame is ever drawn (the pages are separate windows)
+        DllCall("user32\SetWindowRgn", "Ptr", tabs.Hwnd, "Ptr", DllCall("gdi32\CreateRectRgn", "Int", 0, "Int", 0, "Int", 0, "Int", 0, "Ptr"), "Int", 1)
         SetSettingsLayout(exactTabW)
         lay := SettingsLayout
 
@@ -4768,7 +4756,12 @@ OpenSettingsGui(initialTab := 0) {
                 ox := bx - lay.bx
                 oy := by - 72
             }
-            DllCall("SendMessage", "Ptr", g.Hwnd, "UInt", 0x000B, "Ptr", 0, "Ptr", 0)
+            ; [fork] WM_SETREDRAW TRUE makes a hidden window visible (Windows does that), so it is only used once the
+            ; window is on screen: during the build it used to pop up half-built ~2 s before its fade-in
+            shown := DllCall("IsWindowVisible", "Ptr", g.Hwnd, "Int")
+            if shown {
+                DllCall("SendMessage", "Ptr", g.Hwnd, "UInt", 0x000B, "Ptr", 0, "Ptr", 0)
+            }
             sep := priHdrInfo.supported && !!chkHdrSdr.Value
             boxTimers.Text := sep ? "SDR Idle Delay  (0 = Disabled)" : "Idle Delay  (0 = Disabled)"
             t9.Text := sep ? "SDR Dim Level" : "Dim Level"
@@ -4808,8 +4801,10 @@ OpenSettingsGui(initialTab := 0) {
                 btnTestPri.Move(lay.ix + ox, 358 + oy)
                 btnResetPri.Move(rstX + ox, 358 + oy)
             }
-            DllCall("SendMessage", "Ptr", g.Hwnd, "UInt", 0x000B, "Ptr", 1, "Ptr", 0)
-            DllCall("RedrawWindow", "Ptr", g.Hwnd, "Ptr", 0, "Ptr", 0, "UInt", 0x0085)
+            if shown {
+                DllCall("SendMessage", "Ptr", g.Hwnd, "UInt", 0x000B, "Ptr", 1, "Ptr", 0)
+                DllCall("RedrawWindow", "Ptr", g.Hwnd, "Ptr", 0, "Ptr", 0, "UInt", 0x0085)
+            }
             MarkSettingsDirty()
         }
 
@@ -5819,13 +5814,16 @@ OpenSettingsGui(initialTab := 0) {
         ; detailed tabs above, so Apply / Save & Close / Cancel keep working unchanged.
         ; --------------------------------------------------------------------------
         tabs.UseTab(quickTabIdx)
-        quickOpenTab := (idx) => (
-            StartTabPill(tabs.Value, idx),
-            tabs.Value := idx,
+        ; [fork] every page switch (menu click, quick setup links, reopening on a tab) goes through here
+        syncPage := (idx) => (
             SettingsActiveTab := idx,
             SetStatusBannerText(GetDefaultBannerForTab(idx)),
-            UpdateResetTabButton(btnResetTab, idx)
+            UpdateResetTabButton(btnResetTab, idx),
+            pageTitle.Text := NavRail.TitleOf(idx),
+            NavRail.Select(idx),
+            (idx = quickTabIdx) ? quickRefresh() : 0
         )
+        quickOpenTab := (idx) => (tabs.Value := idx, syncPage(idx))
         quickRefresh := QuickSetup.Build(g, lay, UI_Dark_Mode, {
             auto: chkPriAuto, autoSync: syncMainAutoState, sdrDesk: edtSdrDesk, hdrDesk: edtHdrDesk,
             deskHide: chkDeskHide, cursorHide: chkCursorHide, deskIdle: edtDeskIdle, deskSync: syncDeskHideState,
@@ -5833,6 +5831,7 @@ OpenSettingsGui(initialTab := 0) {
             openTab: quickOpenTab, zonesTab: zonesTabIdx })
 
         tabs.UseTab()
+        tabs.Move(16 + navW)    ; [fork] next to the menu; the pages move with the tab
 
         startTab := (initialTab >= 1 && initialTab <= tabNames.Length) ? initialTab : 1
         tabs.Value := startTab
@@ -5842,25 +5841,22 @@ OpenSettingsGui(initialTab := 0) {
         buttonsY := bannerY + 26
 
         SettingsLastBannerText := ""
-        hintBar := g.AddText("x16 y" bannerY " w" exactTabW " +0x100", "")
+        hintBar := g.AddText("x" (28 + navW) " y" bannerY " w" (exactTabW - 24) " +0x100", "")
         hintBar.SetFont("s9 " (UI_Dark_Mode ? "cFFFFFF" : "c000000"), "Segoe UI")
         SettingsHintCtrl := hintBar
         SetStatusBannerText(GetDefaultBannerForTab(startTab))
 
-        tabs.OnNotify(-552, TabSelChanging)    ; TCN_SELCHANGING
-        tabs.OnEvent("Change", (*) => (
-            StartTabPill(SettingsActiveTab, tabs.Value),
-            SettingsActiveTab := tabs.Value,
-            SetStatusBannerText(GetDefaultBannerForTab(tabs.Value))
-        ))
+        tabs.OnEvent("Change", (*) => syncPage(tabs.Value))    ; keyboard page switches (Ctrl+Tab) keep the menu in step
 
-        btnStartX := 16 + exactTabW - 306
-        txtGuiVer := g.AddText("x16 y" (buttonsY + 7) " w60 +0x100", "v" APP_VERSION)
-        StyleControlTheme(txtGuiVer, UI_Dark_Mode, true)
+        ; page title where the tab strip used to be
+        pageTitle := g.AddText("x" (16 + navW + 12) " y12 w" (exactTabW - 24) " h30 +0x200", "")
+        StyleControlTheme(pageTitle, UI_Dark_Mode)
+        pageTitle.SetFont("s14 c" Format("{:06X}", ThemeTextRgb), "Segoe UI Semibold")
 
-        btnApply := g.AddButton("x" btnStartX " y" buttonsY " w96 h30 Disabled", "Apply")
-        btnSave  := g.AddButton("x+8 yp w108 h30 Default", "Save && Close")
-        btnQuit  := g.AddButton("x+8 yp w86 h30", "Cancel")
+        btnStartX := 16 + navW + exactTabW - 12 - 344    ; right edge lines up with the section boxes
+        btnApply := g.AddButton("x" btnStartX " y" buttonsY " w96 h30 Disabled", "Alkalmaz")
+        btnSave  := g.AddButton("x+8 yp w146 h30 Default", "Mentés és bezárás")
+        btnQuit  := g.AddButton("x+8 yp w86 h30", "Mégse")
         StyleControlTheme(btnApply, UI_Dark_Mode)
         StyleControlTheme(btnSave, UI_Dark_Mode)
         StyleControlTheme(btnQuit, UI_Dark_Mode)
@@ -5874,20 +5870,40 @@ OpenSettingsGui(initialTab := 0) {
             , popupSound: ddlPopupSound, popupMon: ddlPopupMon, dimChk: chkDimSound, wakeChk: chkWakeSound
             , dimSound: ddlDimSound, wakeSound: ddlWakeSound, volume: sldSoundVol, volumeTxt: txtSoundVol
             , syncDesk: syncDeskHideState, syncRemind: syncRefreshRemState}
-        resetStore[iconsTabIdx] := {name: "General", fn: ResetGeneralTab.Bind(genUi)
-            , note: "Resets startup options, app lists and the tray menu. The app lists are cleared. Theme and Run as administrator stay as they are."}
-        resetStore[careTabIdx] := {name: "OLED Care", fn: ResetCareTab.Bind(careUi)
-            , note: "Resets icons and cursor, pixel refresh reminder, sounds and taskbar. Long-idle display off and stats stay as they are."}
-        resetStore[zonesTabIdx] := {name: "Zones", fn: ResetZonesTab
-            , note: "Turns zones off and resets dim level and fade. Your drawn zones are kept."}
-        resetStore[autoTabIdx] := {name: "Automation", fn: ResetAutomationTab
-            , note: "Turns automation off and resets the exit delay. Your games, apps and file paths are kept."}
-        btnResetTab := g.AddButton("x84 y" buttonsY " w130 h30", "Reset This Tab")
+        resetStore[iconsTabIdx] := {name: "Általános", fn: ResetGeneralTab.Bind(genUi)
+            , note: "Visszaáll az indítás, az alkalmazáslisták és a tálcamenü. Az alkalmazáslisták kiürülnek. A téma és a rendszergazdaként futtatás nem változik."}
+        resetStore[careTabIdx] := {name: "OLED-gondozás", fn: ResetCareTab.Bind(careUi)
+            , note: "Visszaállnak az ikonok és a kurzor, a pixelfrissítés-emlékeztető, a hangok és a tálca. A hosszú tétlenség utáni kijelző-kikapcsolás és a statisztika nem változik."}
+        resetStore[zonesTabIdx] := {name: "Zónák", fn: ResetZonesTab
+            , note: "A zónák kikapcsolnak, a sötétítés mértéke és az áttűnés visszaáll. A megrajzolt zónák megmaradnak."}
+        resetStore[autoTabIdx] := {name: "Automatizálás", fn: ResetAutomationTab
+            , note: "Az automatizálás kikapcsol, a kilépési késleltetés visszaáll. A játékok, alkalmazások és fájlútvonalak megmaradnak."}
+        btnResetTab := g.AddButton("x" (28 + navW) " y" buttonsY " w150 h30", "Oldal alaphelyzetbe")
         StyleControlTheme(btnResetTab, UI_Dark_Mode)
         btnResetTab.OnEvent("Click", (*) => ResetCurrentTab(tabs.Value))
         UpdateResetTabButton(btnResetTab, startTab)
-        tabs.OnEvent("Change", (*) => UpdateResetTabButton(btnResetTab, tabs.Value))
-        tabs.OnEvent("Change", (*) => (tabs.Value = quickTabIdx ? quickRefresh() : 0))
+
+        ; [fork] the menu on the left (scripts\NavRail.ahk); labels are what the user sees, the tab names stay internal
+        glyph := (cp) => Chr(cp)
+        navItems := [{group: "VÉDELEM"}, {text: "Gyorsbeállítás", glyph: glyph(0xE80F), tab: quickTabIdx}
+            , {text: tabNames[priTabIdx], glyph: glyph(0xE7F4), tab: priTabIdx}]
+        for mIdx, tIdx in extraTabMap {
+            navItems.Push({text: tabNames[tIdx], glyph: glyph(0xE7F4), tab: tIdx})
+        }
+        for item in [{text: "Böngésző", glyph: glyph(0xE774), tab: browserTabIdx}, {text: "Zónák", glyph: glyph(0xE8A9), tab: zonesTabIdx}
+            , {text: "OLED-gondozás", glyph: glyph(0xE95E), tab: careTabIdx}
+            , {group: "TESTRESZABÁS"}, {text: "Profilok", glyph: glyph(0xE8F1), tab: presetsTabIdx}
+            , {text: "Automatizálás", glyph: glyph(0xE945), tab: autoTabIdx}, {text: "Billentyűk", glyph: glyph(0xE765), tab: hotkeysTabIdx}
+            , {group: "RENDSZER"}, {text: "Általános", glyph: glyph(0xE713), tab: iconsTabIdx}
+            , {text: "Statisztika", glyph: glyph(0xE9D2), tab: statsTabIdx}, {text: "Súgó és névjegy", glyph: glyph(0xE946), tab: aboutTabIdx}] {
+            navItems.Push(item)
+        }
+        winW := 16 + navW + exactTabW + 4
+        winH := buttonsY + 30 + 14
+        NavRail.Build(g, navW, winH, navItems, "OLED Engine", "v" APP_VERSION, quickOpenTab)
+        NavRail.SetAlert(careTabIdx, refreshStInit.state >= 1)
+        NavRail.Select(startTab, false)
+        pageTitle.Text := NavRail.TitleOf(startTab)
 
           collectAndApply := (closeAfter) => (
             SetSoundSelections(ddlDimSound.Text, ddlWakeSound.Text),
@@ -5899,6 +5915,7 @@ OpenSettingsGui(initialTab := 0) {
             ZoneDimming.ApplyAndSave(),
             PanelZones.ApplyAndSave(),
             TaskbarDimming.ApplyAndSave(),
+            StaticGuardCtl.CommitUi(),
             CommitSettingsFromGui(
                 closeAfter,
                 chkDarkMode.Value, chkDebugLog.Value, edtDbgLogPath.Value,
@@ -5925,7 +5942,7 @@ OpenSettingsGui(initialTab := 0) {
         SettingsGui := g
         DebugLogEvent("Settings build B: all controls built, about to show", "DEBUG")
         ; the window is shown BEFORE its live-update timers are armed, so none of them can fire in the middle of Show
-        ShowWithFade(g, "AutoSize Center", 70)
+        ShowWithFade(g, "w" winW " h" winH " Center", 70)
         SetTimer(SyncLiveHdrIndicators, 1500)
         StartLiveStatusTimer()
         SetTimer(PollHoverTooltip, 80)
@@ -6167,7 +6184,10 @@ BuildExtraMonitorTab(g, tabs, tabIdx, mIdx, darkMode) {
             ox := bx - lay.bx
             oy := by - 164
         }
-        DllCall("SendMessage", "Ptr", g.Hwnd, "UInt", 0x000B, "Ptr", 0, "Ptr", 0)
+        shown := DllCall("IsWindowVisible", "Ptr", g.Hwnd, "Int")    ; [fork] see ApplyProfileLayout: no WM_SETREDRAW while hidden
+        if shown {
+            DllCall("SendMessage", "Ptr", g.Hwnd, "UInt", 0x000B, "Ptr", 0, "Ptr", 0)
+        }
         sep := mHdr.supported && !!chkHdrSdr.Value
         boxTimers.Text := sep ? "SDR Idle Delay  (0 = Disabled)" : "Idle Delay  (0 = Disabled)"
         t9.Text := sep ? "SDR Dim Level" : "Dim Level"
@@ -6185,8 +6205,10 @@ BuildExtraMonitorTab(g, tabs, tabIdx, mIdx, darkMode) {
             t11.Move(lay.ix + ox, 322 + oy), sldFade.Move(lay.dSldX + ox, 320 + oy, lay.dSldW, 24), txtFade.Move(lay.dPctX + ox, 322 + oy), chkGentle.Move(lay.dChkX + 2 + ox, 321 + oy)
             div2.Move(lay.ix + ox, 348 + oy), btnTest.Move(lay.ix + ox, 358 + oy), btnReset.Move(rstX + ox, 358 + oy)
         }
-        DllCall("SendMessage", "Ptr", g.Hwnd, "UInt", 0x000B, "Ptr", 1, "Ptr", 0)
-        DllCall("RedrawWindow", "Ptr", g.Hwnd, "Ptr", 0, "Ptr", 0, "UInt", 0x0181)
+        if shown {
+            DllCall("SendMessage", "Ptr", g.Hwnd, "UInt", 0x000B, "Ptr", 1, "Ptr", 0)
+            DllCall("RedrawWindow", "Ptr", g.Hwnd, "Ptr", 0, "Ptr", 0, "UInt", 0x0181)
+        }
         MarkSettingsDirty()
     }
 
@@ -7649,6 +7671,7 @@ UpdateOledCareAlertUi() {
     try {
         if (IsObject(SettingsGui) && IsObject(SettingsTabsCtrl) && CareTabIdx > 0) {
             SetTabItemText(SettingsTabsCtrl.Hwnd, CareTabIdx - 1, isAlert ? "! OLED Care" : "OLED Care")
+            NavRail.SetAlert(CareTabIdx, isAlert)    ; [fork] red dot in the menu
         }
     }
 
@@ -8231,6 +8254,7 @@ TrayPresetAutomatic(*) {
 ToggleAutomationPause(*) {
     global isAutomationPaused, isAutoPrimaryDimmed, isManualBlackoutOn, isManualPrimaryDimOn, isAutoExtraDimmed, manualExtraMonSet, extraMonPreDimSet, pauseResumeAtTick
     isAutomationPaused := !isAutomationPaused
+    try StaticGuardCtl.Pause(isAutomationPaused)    ; [fork] paused = no static-element layers either
     pauseResumeAtTick := 0    ; any timed pause is over (TrayPauseFor sets a new end time right after this)
     SetTimer(TimedPauseExpired, 0)
 
