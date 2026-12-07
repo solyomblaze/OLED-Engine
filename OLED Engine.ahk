@@ -41,6 +41,7 @@ LiveStatusFast                     := false     ; true while the Live Status is 
 #Include scripts\Zone Dimming.ahk
 #Include scripts\PanelZones.ahk
 #Include scripts\UsageStats.ahk
+#Include scripts\QuickSetup.ahk
 Browser_Dim_Fade_Ms := 350
 BrowserPreviewFadeMs := 350
 
@@ -4466,11 +4467,14 @@ OpenSettingsGui(initialTab := 0) {
         g.MarginY := 14
 
         priInfo := GetMonitorHoverInfo(priIdx)
-        tabNames := ["Monitor 1"]
+        tabNames := ["Gyors", "Monitor 1"]    ; [fork] Quick setup page first, then the detailed tabs
+        quickTabIdx := 1
+        priTabIdx := 2
         SettingsTabTipMap := Map()
         SettingsTabDefaultBanner := Map()
-        SettingsTabTipMap[1] := priInfo
-        SettingsTabDefaultBanner[1] := priInfo
+        SettingsTabDefaultBanner[quickTabIdx] := ""
+        SettingsTabTipMap[priTabIdx] := priInfo
+        SettingsTabDefaultBanner[priTabIdx] := priInfo
 
         extraTabMap := Map()
         extraInfos := []
@@ -4565,7 +4569,7 @@ OpenSettingsGui(initialTab := 0) {
         ; TAB 1: MONITOR 1
         ; --------------------------------------------------------------------------
         ; GUI -> logic: Monitor 1 tab. Behaviour is in IdleEngine.ahk, DimLevels.ahk, MonitorOverlays.ahk, HdrControl.ahk, Wake.ahk (see GUI -> SCRIPT MAP)
-        tabs.UseTab(1)
+        tabs.UseTab(priTabIdx)
 
                 chkPriAuto := g.AddCheckbox("x" lay.bx " y46 w" (lay.bw - 8 - 296) " Checked" Primary_Auto_Enabled, "Auto dim when idle   (off = manual only)")
         StyleControlTheme(chkPriAuto, UI_Dark_Mode)
@@ -4685,7 +4689,7 @@ OpenSettingsGui(initialTab := 0) {
 
         btnResetPri := g.AddButton("x" (lay.ir - lay.rstW) " y490 w" lay.rstW " h26", "Reset Defaults")
         RegisterTip(btnResetPri, "Restores Monitor 1 delays, dim levels, fade speed, and HDR options to their default values.")
-        AddLiveStatusBox(g, UI_Dark_Mode, priIdx, true, 1)
+        AddLiveStatusBox(g, UI_Dark_Mode, priIdx, true, priTabIdx)
 
         prevPriSdrVal := (Primary_Dim_Percent < 100) ? Primary_Dim_Percent : 75
         prevPriHdrVal := (Primary_HDR_Dim_Percent < 100) ? Primary_HDR_Dim_Percent : 75
@@ -5810,6 +5814,24 @@ OpenSettingsGui(initialTab := 0) {
             }
         }
 
+        ; --------------------------------------------------------------------------
+        ; TAB: GYORS (quick setup, scripts\QuickSetup.ahk). Built last: its switches drive the controls of the
+        ; detailed tabs above, so Apply / Save & Close / Cancel keep working unchanged.
+        ; --------------------------------------------------------------------------
+        tabs.UseTab(quickTabIdx)
+        quickOpenTab := (idx) => (
+            StartTabPill(tabs.Value, idx),
+            tabs.Value := idx,
+            SettingsActiveTab := idx,
+            SetStatusBannerText(GetDefaultBannerForTab(idx)),
+            UpdateResetTabButton(btnResetTab, idx)
+        )
+        quickRefresh := QuickSetup.Build(g, lay, UI_Dark_Mode, {
+            auto: chkPriAuto, autoSync: syncMainAutoState, sdrDesk: edtSdrDesk, hdrDesk: edtHdrDesk,
+            deskHide: chkDeskHide, cursorHide: chkCursorHide, deskIdle: edtDeskIdle, deskSync: syncDeskHideState,
+            startWin: chkStartWin, tb: TaskbarDimming.Ui, br: BrowserUi,
+            openTab: quickOpenTab, zonesTab: zonesTabIdx })
+
         tabs.UseTab()
 
         startTab := (initialTab >= 1 && initialTab <= tabNames.Length) ? initialTab : 1
@@ -5865,6 +5887,7 @@ OpenSettingsGui(initialTab := 0) {
         btnResetTab.OnEvent("Click", (*) => ResetCurrentTab(tabs.Value))
         UpdateResetTabButton(btnResetTab, startTab)
         tabs.OnEvent("Change", (*) => UpdateResetTabButton(btnResetTab, tabs.Value))
+        tabs.OnEvent("Change", (*) => (tabs.Value = quickTabIdx ? quickRefresh() : 0))
 
           collectAndApply := (closeAfter) => (
             SetSoundSelections(ddlDimSound.Text, ddlWakeSound.Text),
@@ -9453,7 +9476,7 @@ boxHelp := AddSectionBox(g, lay.bx, 346, lay.bw, 62, "How It Works", dark)
     btnReset.OnEvent("Click", OnBrReset)
     SetControlsEnabled(autoCtrls, !!Browser_Dim_Enabled)
 
-    BrowserUi := { chkOn: chkOn, sld: sld, sldFade: sldFade, edtDelay: edtDelay, chkVid: chkVid }
+    BrowserUi := { chkOn: chkOn, sld: sld, sldFade: sldFade, edtDelay: edtDelay, chkVid: chkVid, toggle: OnBrToggle }
 }
 
 ; Called by Apply / Save & Close (the presets file is saved right after by CommitSettingsFromGui)

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OLED Engine kézikönyv</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday technical manual, calm and exact
+   IDEA the monitor itself: a 34" ultrawide that shows, layer by layer, what goes dark as idle time passes
+   PICTURE the user's MPG 341QR X36 drawn large; a stepper walks idle time 0 s → 30 min and the layers switch
+   COLOUR OLED black ground in both themes, ink #e9eef0, app teal #00c4c4 leads, steel #8d999e support, signal red #ff4b3a for burn-in risk
+   TYPE Inter Tight 700 + Inter
+   LAYOUT title across the top, monitor full width beneath, stepper + legend in two columns; phone stacks title, picture, controls */
+:root{color-scheme:dark;--bg:#000;--ink:#e9eef0;--mute:#8d999e;--line:#1f2629;--panel:#0b0f10;--teal:#00c4c4;--red:#ff4b3a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:16px}
+h3{font-size:17px;margin:28px 0 8px;color:var(--teal)}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:clamp(17px,1.6vw,19px);color:#c9d3d6;margin-top:14px;max-width:62ch}
+.lead b{color:var(--ink)}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);border-block:1px solid var(--line);background:#000}
+nav.scroll a{flex:none;color:var(--mute);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+nav.scroll a:hover,nav.scroll a:focus-visible{color:var(--ink);border-color:var(--teal);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+.fig{position:relative;margin-top:28px;aspect-ratio:1720/860;width:100%}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;margin-top:22px;align-items:start}
+.steps{display:flex;flex-wrap:wrap;gap:8px}
+.steps button{font:600 15px/1 Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid #2b3437;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;white-space:nowrap}
+.steps button[aria-pressed=true]{background:var(--teal);color:#001314;border-color:var(--teal)}
+.steps button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.now{margin-top:14px;font-size:17px}
+.now b{color:var(--teal)}
+.play{margin-top:12px;background:none;border:1px solid #2b3437;color:var(--mute);border-radius:10px;min-height:44px;padding:0 16px;font:500 15px Inter,sans-serif;cursor:pointer}
+.play:hover{color:var(--ink);border-color:var(--teal)}
+ul.leg{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+ul.leg li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}
+ul.leg i{width:12px;height:12px;border-radius:3px;display:inline-block;transform:translateY(1px)}
+ul.leg span{color:var(--mute);font-size:15px;text-align:right}
+ul.leg span.on{color:var(--teal)}
+.scrollx{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:1px solid #2b3437;padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--line);padding:10px 10px 10px 0;vertical-align:top}
+td:first-child{font-weight:600}
+td.tab{color:var(--teal);white-space:nowrap}
+kbd{font:600 13px Inter,sans-serif;border:1px solid #3a4549;border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
+ol.how{margin:0;padding:0;list-style:none;counter-reset:n;max-width:76ch}
+ol.how li{counter-increment:n;position:relative;padding:0 0 18px 48px}
+ol.how li::before{content:counter(n);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:#062a2a;color:var(--teal);font:700 15px/32px "Inter Tight",sans-serif;text-align:center}
+ol.how b{color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.warn{border-left:3px solid var(--red);padding:2px 0 2px 14px;color:#d7dfe1}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+footer a,.band a{color:var(--teal)}
+@media(max-width:860px){.ctl,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);font-weight:500;text-align:left}.stack td.tab{white-space:normal}}
+@media(prefers-reduced-motion:reduce){.fx{transition:none!important}}
+.fx{transition:opacity .6s ease,fill .6s ease}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>OLED Engine kézikönyv</h1>
+<p class="lead">Az OLED Engine háromféleképpen véd a beégés ellen: <b>tétlenségkor elsötétít</b>, a <b>mindig ott lévő elemeket</b> (tálca, ikonok, böngészősáv, app-panelek) eltakarja, és <b>figyeli a pixelfrissítést</b>. A gépeden egy monitor van: MSI MPG 341QR X36, 3440×1440, 360 Hz, HDR. Lent látod, mi sötétül el, ahogy telik a tétlen idő.</p>
+</div></header>
+
+<nav class="scroll" aria-label="Fejezetek"><a href="#mukodes">Hogyan működik</a><a href="#beallitva">Amit bekapcsoltam</a><a href="#funkciok">Mit tud</a><a href="#lepesek">Beállítás</a><a href="#billentyuk">Billentyűk</a><a href="#monitor">A monitor saját védelme</a><a href="#kovetkezo">Gyors fül</a></nav>
+
+<section class="band" id="mukodes"><div class="wrap">
+<h2>Ahogy telik a tétlen idő</h2>
+<div class="fig">
+<svg viewBox="0 0 1720 860" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Ultraszéles monitor: asztali ikonok, böngésző, chat-alkalmazás, tálca és kurzor, rájuk kerülő sötétítő rétegekkel">
+<defs>
+<linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d3640"/><stop offset="1" stop-color="#071a22"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="neck" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1b1f21"/><stop offset=".5" stop-color="#2c3336"/><stop offset="1" stop-color="#15191a"/></linearGradient>
+<clipPath id="scr"><rect x="16" y="16" width="1688" height="706" rx="4"/></clipPath>
+</defs>
+<path d="M800 742h120l22 70H778z" fill="url(#neck)"/>
+<ellipse cx="860" cy="838" rx="300" ry="14" fill="#0e1112"/>
+<rect x="590" y="808" width="540" height="22" rx="11" fill="#22282a"/>
+<rect x="0" y="0" width="1720" height="742" rx="14" fill="#151a1c"/>
+<rect x="2" y="2" width="1716" height="738" rx="13" fill="none" stroke="#2a3134" stroke-width="2"/>
+<circle id="led" class="fx" cx="1680" cy="733" r="4" fill="#e9eef0"/>
+<g clip-path="url(#scr)">
+<rect x="16" y="16" width="1688" height="706" fill="url(#wall)"/>
+<circle cx="1320" cy="250" r="260" fill="#0f4a55" opacity=".35"/>
+<circle cx="520" cy="620" r="300" fill="#0a2f39" opacity=".5"/>
+<g id="icons" class="fx" fill="#d9e4e7"></g>
+<g>
+<rect x="200" y="58" width="860" height="580" rx="8" fill="#f1f3f4"/>
+<rect x="200" y="58" width="860" height="80" rx="8" fill="#dfe3e6"/>
+<rect x="200" y="98" width="860" height="40" fill="#f7f8f9"/>
+<rect x="212" y="66" width="190" height="30" rx="7" fill="#f7f8f9"/><rect x="410" y="70" width="170" height="24" rx="6" fill="#cfd5d9"/><rect x="588" y="70" width="170" height="24" rx="6" fill="#cfd5d9"/>
+<circle cx="224" cy="118" r="8" fill="#9aa5ab"/><circle cx="250" cy="118" r="8" fill="#9aa5ab"/>
+<rect x="276" y="106" width="640" height="24" rx="12" fill="#e6eaed"/><rect x="292" y="114" width="210" height="8" rx="4" fill="#9aa5ab"/>
+<rect x="250" y="172" width="420" height="22" rx="4" fill="#2b3437"/>
+<rect x="250" y="214" width="540" height="10" rx="5" fill="#9aa5ab"/><rect x="250" y="236" width="500" height="10" rx="5" fill="#9aa5ab"/><rect x="250" y="258" width="520" height="10" rx="5" fill="#9aa5ab"/>
+<rect x="250" y="296" width="760" height="230" rx="6" fill="#c8d3d8"/><path d="M250 526l210-150 150 110 120-70 280 110z" fill="#7d969f"/><circle cx="880" cy="350" r="34" fill="#e8eef0"/>
+<rect x="250" y="552" width="520" height="10" rx="5" fill="#9aa5ab"/><rect x="250" y="574" width="480" height="10" rx="5" fill="#9aa5ab"/>
+<rect id="brdim" class="fx" x="200" y="58" width="860" height="80" fill="#000" opacity="0"/>
+</g>
+<g>
+<rect x="1100" y="58" width="580" height="580" rx="8" fill="#313338"/>
+<rect x="1100" y="58" width="72" height="580" fill="#1e1f22"/>
+<rect x="1172" y="58" width="150" height="580" fill="#2b2d31"/>
+<g fill="#4e5058"><circle cx="1136" cy="100" r="22" fill="#5865f2"/><circle cx="1136" cy="160" r="22"/><circle cx="1136" cy="214" r="22"/><circle cx="1136" cy="268" r="22"/></g>
+<g fill="#6d7079"><rect x="1188" y="90" width="110" height="10" rx="5"/><rect x="1188" y="122" width="90" height="10" rx="5"/><rect x="1188" y="154" width="100" height="10" rx="5"/><rect x="1188" y="186" width="80" height="10" rx="5"/><rect x="1188" y="218" width="104" height="10" rx="5"/></g>
+<g fill="#b5bac1"><circle cx="1362" cy="110" r="18" fill="#7a6cf0"/><rect x="1392" y="98" width="120" height="10" rx="5" fill="#e3e5e8"/><rect x="1392" y="118" width="240" height="9" rx="4"/><circle cx="1362" cy="180" r="18" fill="#23a55a"/><rect x="1392" y="168" width="96" height="10" rx="5" fill="#e3e5e8"/><rect x="1392" y="188" width="210" height="9" rx="4"/><rect x="1392" y="204" width="180" height="9" rx="4"/></g>
+<rect x="1340" y="590" width="320" height="30" rx="8" fill="#383a40"/>
+<rect id="zone" class="fx" x="1100" y="58" width="222" height="580" fill="#000" opacity=".82"/>
+</g>
+<g><rect x="16" y="672" width="1688" height="50" fill="#1b1e20"/>
+<g fill="#7f8a8f"><rect x="742" y="684" width="26" height="26" rx="6" fill="#00c4c4"/><rect x="784" y="684" width="26" height="26" rx="6"/><rect x="826" y="684" width="26" height="26" rx="6"/><rect x="868" y="684" width="26" height="26" rx="6"/><rect x="910" y="684" width="26" height="26" rx="6"/><rect x="952" y="684" width="26" height="26" rx="6"/></g>
+<rect x="1590" y="686" width="90" height="9" rx="4" fill="#c9d3d6"/><rect x="1604" y="701" width="62" height="8" rx="4" fill="#7f8a8f"/>
+<rect id="tbdim" class="fx" x="16" y="672" width="1688" height="50" fill="#000" opacity=".6"/></g>
+<path id="cursor" class="fx" d="M820 380v54l13-12 10 24 10-4-10-24h18z" fill="#fff" stroke="#000" stroke-width="2"/>
+<rect id="black" class="fx" x="16" y="16" width="1688" height="706" fill="#000" opacity="0"/>
+<rect x="16" y="16" width="1688" height="706" fill="url(#glass)"/>
+</g>
+</svg>
+</div>
+<div class="ctl">
+<div>
+<div class="steps" role="group" aria-label="Tétlen idő" id="steps"></div>
+<p class="now" id="now"></p>
+<button class="play" id="play" type="button">Lejátszás végig</button>
+</div>
+<ul class="leg" id="leg"></ul>
+</div>
+</div></section>
+
+<section class="band" id="beallitva"><div class="wrap">
+<h2>Amit bekapcsoltam</h2>
+<p>Ezek a fork alapértékei. Az app újraindítása után élnek; bármikor átírhatod őket a megadott fülön.</p>
+<div class="scrollx"><table class="stack">
+<thead><tr><th>Védelem</th><th>Beállítás</th><th>Fül</th></tr></thead>
+<tbody>
+<tr><td>Tétlen elsötétítés</td><td>Asztalon 90 s után teljes fekete (#000000), SDR-ben és HDR-ben is. Játékban külön idők: SDR 35 s / kompetitív 90 s, HDR 23 s.</td><td class="tab">Monitor 1</td></tr>
+<tr><td>Asztali ikonok</td><td>10 s tétlenség után eltűnnek, mozdulatra visszajönnek.</td><td class="tab">OLED Care</td></tr>
+<tr><td>Kurzor</td><td>10 s után eltűnik. Ha valami beragad: <kbd>Bal Ctrl</kbd>+<kbd>Bal Alt</kbd>+<kbd>C</kbd>.</td><td class="tab">OLED Care</td></tr>
+<tr><td>Tálca</td><td>Folyamatosan 60%-kal sötétebb (Darken: fekete réteg kerül rá). Ha fölé viszed az egeret, kivilágosodik.</td><td class="tab">OLED Care</td></tr>
+<tr><td>Böngésző fül- és címsor</td><td>4 s tétlenség után fekete, a weboldal tartalma látszik tovább.</td><td class="tab">Browser</td></tr>
+<tr><td>App-zónák</td><td>Még nincs. Discord-oldalsávra, IDE-panelre, játék HUD-ra te rajzolod.</td><td class="tab">Zones</td></tr>
+<tr><td>Kijelző kikapcsolása</td><td>Ki. Hosszú tétlenség után a monitort teljesen lekapcsolja.</td><td class="tab">Presets</td></tr>
+<tr><td>Pixel refresh emlékeztető</td><td>Ki. Az MSI magától futtatja a karbantartást.</td><td class="tab">OLED Care</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="funkciok"><div class="wrap">
+<h2>Mit tud, fülenként</h2>
+<div class="scrollx"><table class="stack">
+<thead><tr><th>Funkció</th><th>Mit csinál</th><th>Fül</th></tr></thead>
+<tbody id="feat"></tbody></table></div>
+</div></section>
+
+<section class="band" id="lepesek"><div class="wrap two">
+<div>
+<h2>Beállítás lépésről lépésre</h2>
+<ol class="how">
+<li><b>Indítás.</b> Az asztali „OLED Engine” ikon. A tálca jobb oldalán megjelenik az ikonja; jobb klikk rá a menü, a Settings a beállítások. A beállítások gyorsbillentyűje <kbd>Bal Ctrl</kbd>+<kbd>Bal Alt</kbd>+<kbd>S</kbd>. Az ablak a <b>Gyors</b> füllel nyílik: a legtöbbször ennyi elég.</li>
+<li><b>Monitor 1 fül:</b> Auto dim when idle bekapcsolva. A négy késleltetés: asztal, sima játék, kompetitív játék, megállított videó. A Dim Level 100% a teljes fekete. A Test Dim 3 másodpercig megmutatja.</li>
+<li><b>OLED Care fül:</b> ikonok és kurzor elrejtése, késleltetés; alatta a tálca-sötétítés szintje és stílusa.</li>
+<li><b>Browser fül:</b> a böngészősáv sötétítése; ha nem fedi le pontosan a sávot, a magasságot böngészőnként állíthatod.</li>
+<li><b>Zones fül:</b> Add Zones..., rákattintasz az ablakra, ráhúzod a téglalapot a fix részre (oldalsáv, HUD), Esc. Appként állítod a sötétséget.</li>
+<li><b>Kivételek:</b> General fül → Never Dim Apps, ha valaminél sosem sötétülhet (például videóhívás). Egyszeri szünethez: tálcaikon → Pause Dimming (5, 15, 30 perc, 1 óra).</li>
+<li><b>Mentés:</b> Apply, vagy Save &amp; Close. Minden a <code>config\settings.ini</code>-be kerül.</li>
+<li><b>Automatikus indítás:</b> General fül → Start with Windows, és ha nem kell az ablak, Start minimized.</li>
+</ol>
+</div>
+<div id="billentyuk">
+<h2>Billentyűk</h2>
+<div class="scrollx"><table>
+<thead><tr><th>Billentyű</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td><kbd>Insert</kbd></td><td>Monitor 1 elsötétítése ki/be, kézzel</td></tr>
+<tr><td><kbd>Bal Ctrl</kbd>+<kbd>Bal Alt</kbd>+<kbd>S</kbd></td><td>Beállítások megnyitása</td></tr>
+<tr><td><kbd>Bal Ctrl</kbd>+<kbd>Bal Alt</kbd>+<kbd>C</kbd></td><td>Kurzor visszaállítása</td></tr>
+<tr><td><kbd>Bal Ctrl</kbd>+<kbd>Bal Alt</kbd>+<kbd>H</kbd></td><td>Diagnosztika és önteszt</td></tr>
+<tr><td><kbd>Bal Ctrl</kbd>+<kbd>Bal Alt</kbd>+<kbd>R</kbd></td><td>Újratöltés</td></tr>
+</tbody></table></div>
+<p style="margin-top:14px">A Hotkeys fülön kioszthatsz egy <b>Peek</b> billentyűt (nyomva tartva minden felvilágosodik) és egy <b>Toggle All</b> billentyűt is. A jobb Alt (AltGr) szabad marad, a magyar karakterek gépelése nem ütközik.</p>
+<div id="monitor">
+<h3>A monitor saját védelme</h3>
+<p>Az MSI saját OLED-védelmeit (pixel shift, panelfrissítés) a monitor menüjében hagyd bekapcsolva. Az OLED Engine ezeket kiegészíti: amit lefed, az ki sem kopik, így a panelnek kevesebbet kell kiegyenlítenie.</p>
+<p class="warn">A legnagyobb kockázat a hónapokig ugyanott álló világos elem: a tálca, a böngésző címsora és az app-oldalsávok. Ezekre van a tálca-sötétítés, a Browser és a Zones fül.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="kovetkezo"><div class="wrap">
+<h2>Első saját update: a Gyors fül</h2>
+<p>A beállítások ablak most a <b>Gyors</b> füllel nyílik, magyarul. Egy képernyőn van a hat legfontosabb kapcsoló: tétlen elsötétítés a késleltetéssel, ikonok, kurzor, böngészősáv, tálca a sötétség fokával, és indítás a Windows-zal. Mindegyik alatt egy mondat elmondja, mit csinál. Innen nyílik a Zónák szerkesztése és ez a kézikönyv is.</p>
+<p>Felül három előbeállítás: <b>Ajánlott</b> (90 mp után fekete, ikonok és kurzor 10 mp, böngészősáv, tálca 60%), <b>Kíméletes</b> (5 perc után fekete, ikonok 30 mp, kurzor marad, tálca 30%) és <b>Minden ki</b>. A Gyors fül nem ment külön: ugyanazokat a kapcsolókat állítja, mint a részletes fülek, így az Apply és a Save &amp; Close ugyanúgy működik.</p>
+</div></section>
+
+<footer class="band"><div class="wrap">OLED Engine 2.4.0, saját fork: <a href="https://github.com/solyomblaze/OLED-Engine">github.com/solyomblaze/OLED-Engine</a>. Eredeti szerző: dxrksin (MIT).</div></footer>
+
+<script>
+{
+const stops=[
+ {t:'0 s',label:'Használat',txt:'Dolgozol: csak a tálca és a beállított zónák sötétek, folyamatosan.'},
+ {t:'4 s',label:'Böngészősáv',txt:'4 másodperc után a böngésző fül- és címsora fekete lesz.'},
+ {t:'10 s',label:'Ikonok, kurzor',txt:'10 másodperc után eltűnnek az asztali ikonok és a kurzor.'},
+ {t:'90 s',label:'Teljes fekete',txt:'90 másodperc után az egész kép #000000: az OLED pixelek kikapcsolnak. Egérmozdulatra visszajön.'},
+ {t:'30 perc',label:'Kijelző ki',txt:'Ha bekapcsolod a Presets fülön: hosszú tétlenség után a monitor teljesen lekapcsol, és lefuttathatja a saját karbantartását.'}
+];
+const leg=[
+ {c:'#7f8a8f',n:'Tálca',f:s=>s>=3?'fekete':'60%-kal sötétebb',on:s=>true},
+ {c:'#00c4c4',n:'App-zóna (pl. chat oldalsáv)',f:s=>s>=3?'fekete':'sötét, ha megrajzolod',on:s=>true},
+ {c:'#dfe3e6',n:'Böngésző fül- és címsor',f:s=>s>=1?'fekete':'látszik',on:s=>s>=1},
+ {c:'#d9e4e7',n:'Asztali ikonok',f:s=>s>=2?'rejtve':'látszanak',on:s=>s>=2},
+ {c:'#ffffff',n:'Kurzor',f:s=>s>=2?'rejtve':'látszik',on:s=>s>=2},
+ {c:'#0d3640',n:'Teljes kép',f:s=>s>=4?'kijelző ki':s>=3?'#000000':'normál',on:s=>s>=3}
+];
+const feat=[
+ ['Gyors beállítás','A hat fő védelem egy képernyőn, magyarul, három előbeállítással (Ajánlott, Kíméletes, Minden ki).','Gyors'],
+ ['Tétlen elsötétítés','Ha nem nyúlsz egérhez és billentyűhöz, a megadott idő után elsötétíti vagy teljes feketére váltja a képet. Külön idő asztalra, sima játékra, kompetitív játékra és megállított videóra.','Monitor 1'],
+ ['SDR és HDR profil','HDR-ben más idők és sötétség, mint SDR-ben. Kompetitív játék indulásakor HDR-ről SDR-re vált, ha kéred.','Monitor 1'],
+ ['Sötétség és áttűnés','Dim Level 0–100% (100% = #000000), Fade Speed, Gentle dim: pár másodperccel előtte félhomállyal figyelmeztet.','Monitor 1'],
+ ['Mi ébreszt','Egérmozgás, kattintás vagy mindkettő; az All monitors bekapcsolásával egy mozdulat minden monitort felébreszt.','Monitor 1'],
+ ['Ikonok és kurzor','Tétlenségkor elrejti az asztali ikonokat és a kurzort; átnevezés vagy jobb klikkes menü közben nem nyúl hozzájuk.','OLED Care'],
+ ['Tálca-sötétítés','Transparent (átlátszó tálca, fekete háttérképpel ideális) vagy Darken (fekete réteg a tálcán). Teljes képernyős játéknál, videónál magától visszaáll.','OLED Care'],
+ ['Pixel refresh emlékeztető','Számolja a nem sötétített időt, és szól, ha esedékes a monitor menüjéből indítható pixelfrissítés. Utána a Mark Pixel Refreshed nullázza.','OLED Care'],
+ ['Böngészősáv-sötétítés','Fül- és címsor (oldalsávokkal együtt, ha kéred) fekete, ha pár másodpercig nem használod. Lehet csak videó alatt is.','Browser'],
+ ['Zónák','Bármely app tetszőleges részére téglalap vagy szabadkézi zóna; követi az ablakot. Zónánként: invertálás, élekhez rögzítés, egér fölött kivilágosodik, lágy szél.','Zones'],
+ ['Presetek','App-alapú profilok: amíg egy program fut vagy előtérben van, más idők és sötétség, vagy „sosem sötétít”. Tálca automatikus elrejtése presetenként.','Presets'],
+ ['Kijelző kikapcsolása','Hosszú tétlenség után a monitor teljesen lekapcsol (DDC/CI-on vagy a Windows saját kikapcsolásával); videó és játék alatt nem.','Presets'],
+ ['Never Dim Apps','Programok, amelyek mellett sosem sötétít; :F :M :W :B :N utótaggal csak teljes képernyőn, maximalizálva stb. Képernyőmegosztás és stream alatt is ébren tart.','General'],
+ ['Indítás és megjelenés','Indítás a Windows-zal, tálcára minimalizálva, rendszergazdaként; téma és színek; mentés, visszaállítás, export.','General'],
+ ['Game Mode és G-Sync','Játék indulásakor bezár megadott programokat, kilépéskor újraindítja őket; G-Sync ki/be NVIDIA Profile Inspectorral (rendszergazdai futás kell).','Automation'],
+ ['Billentyűk','Monitoronkénti elsötétítés, Peek, Toggle All, kurzor vissza, diagnosztika, beállítások.','Hotkeys'],
+ ['Statisztika','Aktív és sötétített idő naponta, heti riport, grafikon, CSV export.','Stats'],
+ ['Súgó és frissítés','Verzió, napló, önteszt; a frissítés csak a saját forkodat nézi.','Help / About']
+];
+const el=id=>document.getElementById(id);
+el('feat').innerHTML=feat.map(r=>`<tr><td data-l="Funkció">${r[0]}</td><td data-l="Mit csinál">${r[1]}</td><td class="tab" data-l="Fül">${r[2]}</td></tr>`).join('');
+const ic=[];for(let i=0;i<5;i++){const y=50+i*104;ic.push(`<rect x="40" y="${y}" width="62" height="58" rx="10"/><rect x="34" y="${y+68}" width="74" height="9" rx="4" opacity=".7"/>`)}
+el('icons').innerHTML=ic.join('');
+el('steps').innerHTML=stops.map((s,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${s.t} · ${s.label}</button>`).join('');
+let cur=0,timer=null;
+function show(s){
+ cur=s;
+ el('brdim').setAttribute('opacity',s>=1?1:0);
+ el('icons').setAttribute('opacity',s>=2?0:1);
+ el('cursor').setAttribute('opacity',s>=2?0:1);
+ el('black').setAttribute('opacity',s>=3?1:0);
+ el('led').setAttribute('fill',s>=4?'#ff8a00':'#e9eef0');
+ for(const b of document.querySelectorAll('#steps button'))b.setAttribute('aria-pressed',String(+b.dataset.i===s));
+ el('now').innerHTML=`<b>${stops[s].t}:</b> ${stops[s].txt}`;
+ el('leg').innerHTML=leg.map(r=>`<li><i style="background:${r.c}"></i>${r.n}<span class="${r.on(s)?'on':''}">${r.f(s)}</span></li>`).join('');
+}
+el('steps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;stop();show(+b.dataset.i)});
+function stop(){if(timer){clearInterval(timer);timer=null;el('play').textContent='Lejátszás végig'}}
+el('play').addEventListener('click',()=>{if(timer){stop();return}show(0);el('play').textContent='Megállítás';timer=setInterval(()=>{if(cur>=stops.length-1){stop();return}show(cur+1)},1700)});
+show(0);
+}
+</script>
+</body>
+</html>
