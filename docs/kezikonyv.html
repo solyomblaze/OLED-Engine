@@ -151,7 +151,7 @@ footer a,.band a{color:var(--teal)}
 <tr><td>Kurzor</td><td>10 s után eltűnik. Ha valami beragad: <kbd>Bal Ctrl</kbd>+<kbd>Bal Alt</kbd>+<kbd>C</kbd>.</td><td class="tab">OLED-gondozás</td></tr>
 <tr><td>Tálca</td><td>Folyamatosan 60%-kal sötétebb (Darken: fekete réteg kerül rá). Ha fölé viszed az egeret, kivilágosodik.</td><td class="tab">OLED-gondozás</td></tr>
 <tr><td>Böngésző fül- és címsor</td><td>4 s tétlenség után fekete, a weboldal tartalma látszik tovább.</td><td class="tab">Böngésző</td></tr>
-<tr><td>Statikus elemek</td><td>Magától megtalálja és 40%-kal halványítja az ablakok mozdulatlan részeit: oldalsáv, címsor, fülsor, állapotsor (VS Code, Claude, Intéző...). Ha fölé viszed az egeret, kivilágosodik.</td><td class="tab">Gyorsbeállítás</td></tr>
+<tr><td>Statikus elemek</td><td>Magától megtalálja és 40%-kal halványítja az ablakok mozdulatlan sávjait: címsor, fülsor, oldalsáv, állapotsor (VS Code, Claude, Intéző...), a panelek széléig pixelpontosan. Ha fölé viszed az egeret, kivilágosodik. A Kalibrálás gombbal 40 mp alatt megtanulja, és ami zavar, arra rákattintva kiveszed.</td><td class="tab">Gyorsbeállítás</td></tr>
 <tr><td>Kézi zónák</td><td>Még nincs. Arra, amit az automatika nem talál meg (pl. játék-HUD), te rajzolod.</td><td class="tab">Zónák</td></tr>
 <tr><td>Kijelző kikapcsolása</td><td>Ki. Hosszú tétlenség után a monitort teljesen lekapcsolja.</td><td class="tab">Profilok</td></tr>
 <tr><td>Pixel refresh emlékeztető</td><td>Ki. Az MSI magától futtatja a karbantartást.</td><td class="tab">OLED-gondozás</td></tr>
@@ -201,6 +201,11 @@ footer a,.band a{color:var(--teal)}
 
 <section class="band" id="kovetkezo"><div class="wrap">
 <h2>Újdonságok</h2>
+<h3>3. Pontosabb statikuselem-felismerés, Kalibrálás</h3>
+<p><b>Ablakhoz kötött tanulás.</b> Minden ablakot külön figyel, a saját sarkaihoz igazítva. Ha mozgatod, átméretezed vagy teljes méretre nyitod, nem felejt: a réteg egy pillanatra eltűnik, és amint az ablak megáll, visszajön. A címsor fókuszált és nem fókuszált kinézetét, egy kijelölt ikont vagy egy másik nézetre váltott oldalsávot is ismer, ezek miatt nem kezdi elölről.</p>
+<p><b>Sávok, nem foltok.</b> Az ablakot kívülről befelé „hámozza”: felül címsor és fülsor, alul állapotsor, oldalt ikonsáv és oldalsáv. Egy sáv csak ott érhet véget, ahol a program saját panelhatára van, és a széle pixelre illeszkedik a panel szegélyére. Ahol nincs látható szegély, ott lágyan fut ki. A sávban változó részek (például egy óra) világosak maradnak. A tartalom (szöveg, kép, kód) soha nem sötétül, akkor sem, ha sok üres hely van körülötte.</p>
+<p><b>Kalibrálás.</b> A Gyorsbeállítás <b>Kalibrálás</b> gombja 40 másodperc gyors tanulást indít: közben használd a gépet szokás szerint (görgess, válts fület), és kékkel látod, mit sötétít. Amire rákattintasz, azt annál a programnál soha többé nem sötétíti, akkor sem, ha átméretezed az ablakot. A <b>Kivételek törlése</b> gomb ezeket visszaadja. A kivételek helye: <code>config\staticguard-skip.txt</code>.</p>
+<p>Az OLED Engine saját rétegei (tétlen elsötétítés, zónák, böngészősáv) alatti részt nem tanulja meg feketének.</p>
 <h3>2. Statikus elemek automatikusan, új beállítóablak</h3>
 <p><b>Statikus elemek sötétítése.</b> Kétmásodpercenként kis felbontásban megnézi a képernyőt. Ami egy ablakon belül másfél percig nem változott, miközben az ablak többi része legalább ötször igen, és az ablak széléhez tapad (oldalsáv, címsor, fülsor, állapotsor), arra egy átkattintható fekete réteget tesz. Ha fölé viszed az egeret, kivilágosodik; ha az ablak mozog vagy bezárod, a réteg azonnal eltűnik. Teljes képernyős játék és videó alatt nem fut, 20 mp tétlenség után sem (akkor a tétlen elsötétítés dolgozik). A réteg nem kerül képernyőképre és képernyőmegosztásba.</p>
 <p>A Gyorsbeállítás <b>Automatikus védelem</b> részén állítod: erősség (Enyhe 25%, Közepes 40%, Erős 60%, Nagyon erős 80%) és tanulási idő (45 mp-től 5 percig). A <b>Megmutatom</b> gomb 4 másodpercig kékkel jelöli, amit éppen sötétít. Ha egy programban zavar: <code>config\settings.ini</code>, <code>[StaticGuard]</code> rész, <code>Exclude=program.exe</code>.</p>
@@ -232,7 +237,7 @@ const leg=[
 ];
 const feat=[
  ['Gyorsbeállítás','A fő védelmek egy képernyőn, magyarul, három előbeállítással (Ajánlott, Kíméletes, Minden ki).','Gyorsbeállítás'],
- ['Statikus elemek','Magától megtalálja az ablakok mozdulatlan, szélhez tapadó részeit (oldalsáv, címsor, állapotsor), és halványítja őket. Egér fölött kivilágosodik.','Gyorsbeállítás'],
+ ['Statikus elemek','Magától megtalálja az ablakok mozdulatlan sávjait (címsor, fülsor, oldalsáv, állapotsor), és pixelpontosan halványítja őket. Egér fölött kivilágosodik. Kalibrálás: 40 mp gyors tanulás, a kékre kattintva kiveszed.','Gyorsbeállítás'],
  ['Tétlen elsötétítés','Ha nem nyúlsz egérhez és billentyűhöz, a megadott idő után elsötétíti vagy teljes feketére váltja a képet. Külön idő asztalra, sima játékra, kompetitív játékra és megállított videóra.','Monitor 1'],
  ['SDR és HDR profil','HDR-ben más idők és sötétség, mint SDR-ben. Kompetitív játék indulásakor HDR-ről SDR-re vált, ha kéred.','Monitor 1'],
  ['Sötétség és áttűnés','Dim Level 0–100% (100% = #000000), Fade Speed, Gentle dim: pár másodperccel előtte félhomállyal figyelmeztet.','Monitor 1'],

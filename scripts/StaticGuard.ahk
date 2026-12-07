@@ -22,6 +22,9 @@ class StaticGuardCtl {
     static MSG_PAUSE   := 0x8052
     static MSG_PREVIEW := 0x8053
     static MSG_DUMP    := 0x8054
+    static MSG_CALIB   := 0x8055
+    static MSG_FORGET  := 0x8056
+    static CalibSec    := 40
 
     static Init() {
         this.Load()
@@ -164,15 +167,60 @@ class StaticGuardCtl {
 
     ; "Megmutatom": colours what is dimmed right now for a few seconds (starts the helper first if needed)
     static Preview() {
+        this.Send(this.MSG_PREVIEW)
+    }
+
+    ; "Kalibrálás": 40 s of quick learning, the result in blue; a click on a blue area removes it for good
+    static Calibrate() {
+        this.Send(this.MSG_CALIB, this.CalibSec)
+    }
+
+    ; "Kivételek törlése": forgets every area removed during calibration (config\staticguard-skip.txt)
+    static SkipFile() {
+        global IniPath
+        SplitPath(IniPath, , &dir)
+        return dir "\staticguard-skip.txt"
+    }
+
+    static SkipCount() {
+        n := 0
+        try {
+            loop read this.SkipFile() {
+                if (A_LoopReadLine != "" && SubStr(A_LoopReadLine, 1, 1) != ";") {
+                    n += 1
+                }
+            }
+        }
+        return n
+    }
+
+    static ForgetSkips() {
+        n := this.SkipCount()
+        if (n = 0) {
+            MsgBox("Nincs kivétel: a kalibráláskor egy területre sem kattintottál.", "OLED Engine", "Iconi")
+            return
+        }
+        if (MsgBox("Törlöd mind a " n " kivételt? Ezeket a részeket a program újra sötétíteni fogja.", "OLED Engine", "YesNo Icon?") != "Yes") {
+            return
+        }
+        if this.Running() {
+            this.Post(this.MSG_FORGET)
+        } else {
+            try FileDelete(this.SkipFile())
+        }
+    }
+
+    ; starts the helper first if needed, then posts the message
+    static Send(msg, w := 0) {
         if !this.Running() {
             if !this.Start() {
                 MsgBox("A statikuselem-védelem nem indult el.`n" this.LastBuildError, "OLED Engine", "Icon!")
                 return
             }
-            SetTimer(() => this.Post(this.MSG_PREVIEW), -1500)
+            SetTimer(() => this.Post(msg, w), -1500)
             return
         }
-        this.Post(this.MSG_PREVIEW)
+        this.Post(msg, w)
     }
 
     static Post(msg, w := 0) {

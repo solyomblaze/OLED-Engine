@@ -61,11 +61,15 @@ class QuickSetup {
         q.sgLearn := g.AddDDL("x" ddlX " y" (y + 56) " w" ddlW " r6", [])
         StyleControlTheme(q.sgLearn, dark)
         RegisterTip(q.sgLearn, "Mennyi ideig kell egy résznek változatlannak maradnia (miközben az ablak többi része változik), mielőtt halványodik.")
-        q.sgShow := g.AddButton("x" descX " y" (y + 88) " w128 h26", "Megmutatom")
+        q.sgShow := g.AddButton("x" descX " y" (y + 88) " w118 h26", "Megmutatom")
         StyleControlTheme(q.sgShow, dark)
         RegisterTip(q.sgShow, "4 másodpercig kékkel jelöli, mit sötétít most a program.")
-        sgHint := g.AddText("x" (descX + 138) " y" (y + 93) " w" (ddlX - descX - 150) " +0x100", "Kékkel jelöli 4 mp-ig, amit most sötétít.")
-        StyleControlTheme(sgHint, dark, true)
+        q.sgCal := g.AddButton("x" (descX + 126) " y" (y + 88) " w118 h26", "Kalibrálás")
+        StyleControlTheme(q.sgCal, dark)
+        RegisterTip(q.sgCal, "40 másodperc gyors tanulás: használd közben a gépet szokás szerint (görgess, válts fület).`nKékkel látod, mit sötétít; amire rákattintasz, azt annál az appnál soha többé.")
+        q.sgForget := g.AddButton("x" (descX + 252) " y" (y + 88) " w140 h26", "Kivételek törlése")
+        StyleControlTheme(q.sgForget, dark)
+        RegisterTip(q.sgForget, "A kalibráláskor kivett területeket újra sötétítheti.")
         y += 124 + 12
 
         ; ---- Tétlenségkor -------------------------------------------------------------
@@ -118,6 +122,8 @@ class QuickSetup {
         q.sgDdl.OnEvent("Change", (*) => MarkSettingsDirty())
         q.sgLearn.OnEvent("Change", (*) => MarkSettingsDirty())
         q.sgShow.OnEvent("Click", (*) => StaticGuardCtl.Preview())
+        q.sgCal.OnEvent("Click", (*) => StaticGuardCtl.Calibrate())
+        q.sgForget.OnEvent("Click", (*) => StaticGuardCtl.ForgetSkips())
         q.auto.OnEvent("Click", (*) => QuickSetup._SetAuto(q, q.auto.Value))
         q.dimDdl.OnEvent("Change", (*) => QuickSetup._SetDim(q, QuickSetup._DdlSeconds(q.dimDdl)))
         q.icons.OnEvent("Click", (*) => QuickSetup._SetIcons(q, q.icons.Value))
@@ -157,6 +163,8 @@ class QuickSetup {
         try q.sgDdl.Enabled := on
         try q.sgLearn.Enabled := on
         try q.sgShow.Enabled := on
+        try q.sgCal.Enabled := on
+        try q.sgForget.Enabled := on
     }
     ; A switch with a bold label and a muted one-line description under it.
     static _Row(g, dark, x, y, w, descX, descW, label, desc) {
