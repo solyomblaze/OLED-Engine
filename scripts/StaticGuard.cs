@@ -555,9 +555,7 @@ namespace OledEngine
             {
                 if (stop) return false;
                 if (!Native.IsWindowVisible(h) || Native.IsIconic(h)) return true;
-                int cloaked = 0;
-                Native.DwmGetWindowAttribute(h, 14, out cloaked, 4);
-                if (cloaked != 0) return true;
+                if (Native.Cloaked(h)) return true;
                 uint pid;
                 Native.GetWindowThreadProcessId(h, out pid);
                 if ((int)pid == ownPid) return true;            // our layers and notes are never measured or in the way
@@ -1123,12 +1121,18 @@ namespace OledEngine
             return mx;
         }
 
-        // windows that are gone, or not seen for 10 minutes, are forgotten
+        // windows that are gone, or not seen for 10 minutes, are forgotten; one that waits on another virtual desktop or
+        // minimized keeps what it learned for 4 hours (several desktops, each with its own VS Code: switching back finds
+        // its bands at once)
         void Prune(int now)
         {
             List<IntPtr> dead = null;
             foreach (var kv in models)
-                if (!(AliveCheck != null ? AliveCheck(kv.Key) : Native.IsWindow(kv.Key)) || now - kv.Value.SeenAt > 6000) (dead ?? (dead = new List<IntPtr>())).Add(kv.Key);
+            {
+                bool alive = AliveCheck != null ? AliveCheck(kv.Key) : Native.IsWindow(kv.Key);
+                int keep = alive && (Native.Cloaked(kv.Key) || Native.IsIconic(kv.Key)) ? 144000 : 6000;
+                if (!alive || now - kv.Value.SeenAt > keep) (dead ?? (dead = new List<IntPtr>())).Add(kv.Key);
+            }
             if (dead == null) return;
             foreach (var h in dead) { models[h].Free(); models.Remove(h); }
         }
@@ -1564,7 +1568,8 @@ namespace OledEngine
             foreach (var l in layers)
             {
                 if (l.Dying) continue;
-                if (!Native.IsWindow(l.OwnerHwnd) || Native.IsIconic(l.OwnerHwnd) || !Native.IsWindowVisible(l.OwnerHwnd)) { Hide(l); any = true; continue; }
+                if (!Native.IsWindow(l.OwnerHwnd) || Native.IsIconic(l.OwnerHwnd) || !Native.IsWindowVisible(l.OwnerHwnd)
+                    || Native.Cloaked(l.OwnerHwnd)) { Hide(l); any = true; continue; }       // (cloaked: on another virtual desktop)
                 string r = RectOf(l.OwnerHwnd);
                 if (r != l.OwnerRect)
                 {
@@ -1853,6 +1858,7 @@ namespace OledEngine
         [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr h, IntPtr dc);
         [DllImport("shcore.dll")] public static extern int GetDpiForMonitor(IntPtr m, int type, out uint x, out uint y);
         [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int size);
+        public static bool Cloaked(IntPtr h) { int c; return DwmGetWindowAttribute(h, 14, out c, 4) == 0 && c != 0; }   // DWMWA_CLOAKED
         [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT v, int size);
         [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int size);
         [DllImport("gdi32.dll")] public static extern IntPtr CreateCompatibleDC(IntPtr dc);

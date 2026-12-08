@@ -147,6 +147,7 @@ footer a,.band a{color:var(--teal)}
 <thead><tr><th>Védelem</th><th>Beállítás</th><th>Menüpont</th></tr></thead>
 <tbody>
 <tr><td>Tétlen elsötétítés</td><td>Asztalon 90 s után teljes fekete (#000000), SDR-ben és HDR-ben is. Játékban külön idők: SDR 35 s / kompetitív 90 s, HDR 23 s.</td><td class="tab">Monitor 1</td></tr>
+<tr><td>Porfelhő</td><td>A fekete helyett halvány, lassan úszó, színét váltó köd porszemcsékkel (közepes: a legvilágosabb pontja a fehér 20%-a). Mozdulatra azonnal eltűnik.</td><td class="tab">Gyorsbeállítás</td></tr>
 <tr><td>Asztali ikonok</td><td>10 s tétlenség után eltűnnek, mozdulatra visszajönnek.</td><td class="tab">OLED-gondozás</td></tr>
 <tr><td>Kurzor</td><td>10 s után eltűnik. Ha valami beragad: <kbd>Bal Ctrl</kbd>+<kbd>Bal Alt</kbd>+<kbd>C</kbd>.</td><td class="tab">OLED-gondozás</td></tr>
 <tr><td>Tálca</td><td>Folyamatosan 60%-kal sötétebb (Darken: fekete réteg kerül rá). Ha fölé viszed az egeret, kivilágosodik.</td><td class="tab">OLED-gondozás</td></tr>
@@ -201,6 +202,10 @@ footer a,.band a{color:var(--teal)}
 
 <section class="band" id="kovetkezo"><div class="wrap">
 <h2>Újdonságok</h2>
+<h3>4. Porfelhő a fekete helyett, több asztal, pontosabb sávok</h3>
+<p><b>Porfelhő.</b> Tétlenségkor a teljes fekete helyett halvány, lassan úszó köd jelenik meg, ami kékből lilába, rózsaszínbe és türkizbe vált át, porszemcsék sodródnak benne. Mivel semmi sem áll rajta egy helyben, nem ég be, és mivel sötét (a legvilágosabb pontja is csak a fehér 12–32%-a, a nagy része ennél jóval kevesebb), alig koptatja a panelt. A Gyorsbeállítás <b>Tétlen elsötétítés</b> sorában választod: Fekete, vagy Porfelhő halvány, közepes, élénk; választáskor 8 másodpercig megmutatja. Ébresztés pontosan úgy megy, mint eddig: a köd az első mozdulatra eltűnik.</p>
+<p><b>Sok virtuális asztal.</b> Asztalváltáskor a másik asztalon maradt ablakok sávjai azonnal eltűnnek, és amit egy ablakról megtanult, 4 órán át megtartja: ha visszaváltasz a saját VS Code-odra, a sávok rögtön a helyükön vannak.</p>
+<p><b>Pontosabb sávok.</b> Ami egy sávban ugyanolyan színű, mint a mellette lévő tartalom (a chat rögzített utolsó üzenete, a beviteli mező, a breadcrumb sor), azt a tartalomhoz számolja, nem sötétíti. Ami az utóbbi tíz percben többször is tartósan megváltozott, az is tartalom, akkor is, ha épp nyugszik.</p>
 <h3>3. Pontosabb statikuselem-felismerés, Kalibrálás</h3>
 <p><b>Ablakhoz kötött tanulás.</b> Minden ablakot külön figyel, a saját sarkaihoz igazítva. Ha mozgatod, átméretezed vagy teljes méretre nyitod, nem felejt: a réteg egy pillanatra eltűnik, és amint az ablak megáll, visszajön. A címsor fókuszált és nem fókuszált kinézetét, egy kijelölt ikont vagy egy másik nézetre váltott oldalsávot is ismer, ezek miatt nem kezdi elölről.</p>
 <p><b>Sávok, nem foltok.</b> Az ablakot kívülről befelé „hámozza”: felül címsor és fülsor, alul állapotsor, oldalt ikonsáv és oldalsáv. Egy sáv csak ott érhet véget, ahol a program saját panelhatára van, és a széle pixelre illeszkedik a panel szegélyére. Ahol nincs látható szegély, ott lágyan fut ki. A sávban változó részek (például egy óra) világosak maradnak. A tartalom (szöveg, kép, kód) soha nem sötétül, akkor sem, ha sok üres hely van körülötte.</p>
@@ -239,6 +244,7 @@ const feat=[
  ['Gyorsbeállítás','A fő védelmek egy képernyőn, magyarul, három előbeállítással (Ajánlott, Kíméletes, Minden ki).','Gyorsbeállítás'],
  ['Statikus elemek','Magától megtalálja az ablakok mozdulatlan sávjait (címsor, fülsor, oldalsáv, állapotsor), és pixelpontosan halványítja őket. Egér fölött kivilágosodik. Kalibrálás: 40 mp gyors tanulás, a kékre kattintva kiveszed.','Gyorsbeállítás'],
  ['Tétlen elsötétítés','Ha nem nyúlsz egérhez és billentyűhöz, a megadott idő után elsötétíti vagy teljes feketére váltja a képet. Külön idő asztalra, sima játékra, kompetitív játékra és megállított videóra.','Monitor 1'],
+ ['Porfelhő','A fekete helyett halvány, lassan úszó, színét váltó köd porszemcsékkel. Mozog, így nem ég be; sötét, így alig kopik tőle a panel. Fekete / halvány / közepes / élénk.','Gyorsbeállítás'],
  ['SDR és HDR profil','HDR-ben más idők és sötétség, mint SDR-ben. Kompetitív játék indulásakor HDR-ről SDR-re vált, ha kéred.','Monitor 1'],
  ['Sötétség és áttűnés','Dim Level 0–100% (100% = #000000), Fade Speed, Gentle dim: pár másodperccel előtte félhomállyal figyelmeztet.','Monitor 1'],
  ['Mi ébreszt','Egérmozgás, kattintás vagy mindkettő; az All monitors bekapcsolásával egy mozdulat minden monitort felébreszt.','Monitor 1'],

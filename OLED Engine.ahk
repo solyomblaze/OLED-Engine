@@ -43,6 +43,7 @@ LiveStatusFast                     := false     ; true while the Live Status is 
 #Include scripts\UsageStats.ahk
 #Include scripts\QuickSetup.ahk
 #Include scripts\StaticGuard.ahk
+#Include scripts\Nebula.ahk
 #Include scripts\NavRail.ahk
 Browser_Dim_Fade_Ms := 350
 BrowserPreviewFadeMs := 350
@@ -397,6 +398,7 @@ LoadSettingsFromIni()
 
 TaskbarDimming.Init()
 StaticGuardCtl.Init()    ; [fork] automatic static-element dimming (scripts\StaticGuard.ahk, runs in its own process)
+NebulaCtl.Init()         ; [fork] "Porfelhő": a moving dust cloud instead of plain black (scripts\Nebula.ahk, own process)
 
 ZoneDimming.Init(
     BrowserLivePreview,
@@ -5916,6 +5918,7 @@ OpenSettingsGui(initialTab := 0) {
             PanelZones.ApplyAndSave(),
             TaskbarDimming.ApplyAndSave(),
             StaticGuardCtl.CommitUi(),
+            NebulaCtl.CommitUi(),
             CommitSettingsFromGui(
                 closeAfter,
                 chkDarkMode.Value, chkDebugLog.Value, edtDbgLogPath.Value,

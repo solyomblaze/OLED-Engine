@@ -93,46 +93,9 @@ class StaticGuardCtl {
     ; Builds bin\StaticGuard.exe from scripts\StaticGuard.cs when it is missing or older than the source
     static EnsureBuilt() {
         exe := this.ExePath()
-        src := A_ScriptDir "\scripts\StaticGuard.cs"
-        if !FileExist(src) {
-            return FileExist(exe) ? true : false
-        }
-        if (FileExist(exe) && FileGetTime(exe, "M") >= FileGetTime(src, "M")) {
-            return true
-        }
-        csc := ""
-        for dir in [A_WinDir "\Microsoft.NET\Framework64\v4.0.30319", A_WinDir "\Microsoft.NET\Framework\v4.0.30319"] {
-            if FileExist(dir "\csc.exe") {
-                csc := dir "\csc.exe"
-                break
-            }
-        }
-        if (csc = "") {
-            this.LastBuildError := "No C# compiler (.NET Framework 4) found"
-            return FileExist(exe) ? true : false
-        }
-        try DirCreate(A_ScriptDir "\bin")
-        try DirCreate(A_ScriptDir "\logs")
-        tmp := exe ".new"
-        logFile := A_ScriptDir "\logs\staticguard_build.txt"
-        cmd := A_ComSpec ' /c ""' csc '" /nologo /target:winexe /optimize+ /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:"' tmp '" "' src '" > "' logFile '" 2>&1"'
-        code := -1
-        try code := RunWait(cmd, , "Hide")
-        if (code != 0 || !FileExist(tmp)) {
-            this.LastBuildError := "Build failed, see logs\staticguard_build.txt"
-            try DebugLogEvent("StaticGuard: " this.LastBuildError, "ERROR")
-            return FileExist(exe) ? true : false
-        }
-        try {
-            this.Stop()
-            FileMove(tmp, exe, 1)
-        } catch as e {
-            this.LastBuildError := "Could not replace bin\StaticGuard.exe: " e.Message
-            return FileExist(exe) ? true : false
-        }
-        this.LastBuildError := ""
-        try DebugLogEvent("StaticGuard: helper built from scripts\StaticGuard.cs")
-        return true
+        err := BuildCsHelper(A_ScriptDir "\scripts\StaticGuard.cs", exe, false, () => this.Stop())
+        this.LastBuildError := err
+        return FileExist(exe) ? true : false
     }
 
     static Start() {
@@ -236,4 +199,52 @@ class StaticGuardCtl {
         }
         return DllCall("PostMessage", "Ptr", hw, "UInt", msg, "Ptr", w, "Ptr", 0, "Int")
     }
+}
+
+; Builds a helper .exe from its C# source with the compiler that ships with Windows (.NET Framework 4), when the .exe
+; is missing or older than the source. wpf: the helper draws with WPF (the graphics card). stopFn stops the running
+; helper before its .exe is replaced. Returns "" when the .exe is up to date, else what went wrong (an older .exe, if
+; there is one, stays usable).
+BuildCsHelper(src, exe, wpf, stopFn) {
+    if !FileExist(src) {
+        return FileExist(exe) ? "" : "Missing " src
+    }
+    if (FileExist(exe) && FileGetTime(exe, "M") >= FileGetTime(src, "M")) {
+        return ""
+    }
+    fw := ""
+    for dir in [A_WinDir "\Microsoft.NET\Framework64\v4.0.30319", A_WinDir "\Microsoft.NET\Framework\v4.0.30319"] {
+        if FileExist(dir "\csc.exe") {
+            fw := dir
+            break
+        }
+    }
+    if (fw = "") {
+        return "No C# compiler (.NET Framework 4) found"
+    }
+    SplitPath(exe, &exeName, &exeDir)
+    SplitPath(exe, , , , &base)
+    try DirCreate(exeDir)
+    try DirCreate(A_ScriptDir "\logs")
+    refs := wpf
+        ? ' /r:"' fw '\WPF\PresentationCore.dll" /r:"' fw '\WPF\PresentationFramework.dll" /r:"' fw '\WPF\WindowsBase.dll" /r:"' fw '\System.Xaml.dll"'
+        : " /r:System.Windows.Forms.dll /r:System.Drawing.dll"
+    tmp := exe ".new"
+    logFile := A_ScriptDir "\logs\" StrLower(base) "_build.txt"
+    cmd := A_ComSpec ' /c ""' fw '\csc.exe" /nologo /target:winexe /optimize+' refs ' /out:"' tmp '" "' src '" > "' logFile '" 2>&1"'
+    code := -1
+    try code := RunWait(cmd, , "Hide")
+    if (code != 0 || !FileExist(tmp)) {
+        err := "Build failed, see logs\" StrLower(base) "_build.txt"
+        try DebugLogEvent(base ": " err, "ERROR")
+        return err
+    }
+    try {
+        stopFn.Call()
+        FileMove(tmp, exe, 1)
+    } catch as e {
+        return "Could not replace " exeName ": " e.Message
+    }
+    try DebugLogEvent(base ": helper built from " src)
+    return ""
 }

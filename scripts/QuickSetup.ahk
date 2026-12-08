@@ -16,6 +16,7 @@ class QuickSetup {
     static TbLevels   := [30, 60, 85, 100]
     static SgLevels   := [25, 40, 60, 80]          ; static-element layer strength (%)
     static SgLearn    := [45, 90, 180, 300]        ; how long a part must stay unchanged (s)
+    static NebLevels  := [0, 12, 20, 32]           ; idle look: 0 black, else the dust cloud's brightest spot (%)
     static _Last      := ""
     static _Vals      := Map()    ; drop-down hwnd -> the value behind each of its rows
 
@@ -75,9 +76,12 @@ class QuickSetup {
         ; ---- Tétlenségkor -------------------------------------------------------------
         AddSectionBox(g, lay.bx, y, lay.bw, 24 + 4 * pitch, "Tétlenségkor", dark)
         q.auto := QuickSetup._Row(g, dark, lay.ix, y + 24, rowW, descX, descW, "Tétlen elsötétítés"
-            , "Ha nem nyúlsz a géphez, a kép teljesen fekete lesz. Videó közben nem.")
+            , "Ha nem nyúlsz a géphez, fekete lesz a kép, vagy porfelhő úszik rajta. Videó közben nem.")
         q.dimDdl := g.AddDDL("x" ddlX " y" (y + 22) " w" ddlW " r8", [])
         StyleControlTheme(q.dimDdl, dark)
+        q.nebDdl := g.AddDDL("x" ddlX " y" (y + 49) " w" ddlW " r6", [])
+        StyleControlTheme(q.nebDdl, dark)
+        RegisterTip(q.nebDdl, "A fekete helyett lassan úszó, színét váltó porfelhő. Mivel folyton mozog, nem ég be, és halvány, így alig koptatja a panelt.`nHa választasz, 8 másodpercig megmutatja (egy mozdulat a végére ugrik).")
 
         q.icons := QuickSetup._Row(g, dark, lay.ix, y + 24 + pitch, rowW, descX, descW, "Asztali ikonok elrejtése"
             , "Az asztal ikonjai eltűnnek, amíg nem használod a gépet.")
@@ -126,6 +130,7 @@ class QuickSetup {
         q.sgForget.OnEvent("Click", (*) => StaticGuardCtl.ForgetSkips())
         q.auto.OnEvent("Click", (*) => QuickSetup._SetAuto(q, q.auto.Value))
         q.dimDdl.OnEvent("Change", (*) => QuickSetup._SetDim(q, QuickSetup._DdlSeconds(q.dimDdl)))
+        q.nebDdl.OnEvent("Change", (*) => QuickSetup._SetNebula(q))
         q.icons.OnEvent("Click", (*) => QuickSetup._SetIcons(q, q.icons.Value))
         q.cursor.OnEvent("Click", (*) => QuickSetup._SetCursor(q, q.cursor.Value))
         q.hideDdl.OnEvent("Change", (*) => QuickSetup._SetHide(q, QuickSetup._DdlSeconds(q.hideDdl)))
@@ -140,6 +145,9 @@ class QuickSetup {
         QuickSetup._FillDdl(q.sgLearn, QuickSetup.SgLearn, StaticGuardCtl.LearnSec, "learn")
         QuickSetup._SyncStatic(q)
         StaticGuardCtl.Ui := {chk: q.sg, getPct: () => QuickSetup._DdlSeconds(q.sgDdl), getLearn: () => QuickSetup._DdlSeconds(q.sgLearn)}
+        ; the idle look (black or the dust cloud, scripts\Nebula.ahk) has no detailed tab either
+        QuickSetup._FillDdl(q.nebDdl, QuickSetup.NebLevels, NebulaCtl.Enabled ? NebulaCtl.Level : 0, "neb")
+        NebulaCtl.Ui := {getLevel: () => QuickSetup._DdlSeconds(q.nebDdl)}
 
         QuickSetup._Last := q    ; last built page (handy for tests)
         refresh := () => QuickSetup._Refresh(q)
@@ -156,6 +164,14 @@ class QuickSetup {
     static _SetStaticLevel(q, pct) {
         QuickSetup._FillDdl(q.sgDdl, QuickSetup.SgLevels, pct, "sg")
         MarkSettingsDirty()
+    }
+
+    static _SetNebula(q) {
+        MarkSettingsDirty()
+        lv := QuickSetup._DdlSeconds(q.nebDdl)
+        if (lv > 0) {
+            NebulaCtl.Preview(lv)
+        }
     }
 
     static _SyncStatic(q) {
@@ -209,6 +225,7 @@ class QuickSetup {
         q.refs.auto.Value := on ? 1 : 0
         q.refs.autoSync.Call()
         try q.dimDdl.Enabled := !!on
+        try q.nebDdl.Enabled := !!on
     }
 
     static _SetDim(q, sec) {
@@ -285,6 +302,7 @@ class QuickSetup {
         q.auto.Value := r.auto.Value
         QuickSetup._FillDdl(q.dimDdl, QuickSetup.DimDelays, QuickSetup._Num(r.sdrDesk.Value), "time")
         q.dimDdl.Enabled := !!r.auto.Value
+        q.nebDdl.Enabled := !!r.auto.Value
         q.icons.Value := r.deskHide.Value
         q.cursor.Value := r.cursorHide.Value
         QuickSetup._FillDdl(q.hideDdl, QuickSetup.HideDelays, QuickSetup._Num(r.deskIdle.Value), "time")
@@ -336,6 +354,9 @@ class QuickSetup {
         }
         if (kind = "learn") {
             return (v = 45) ? "Gyors tanulás (45 mp)" : (v = 90) ? "Normál (1,5 perc)" : (v = 180) ? "Óvatos (3 perc)" : (v = 300) ? "Nagyon óvatos (5 perc)" : QuickSetup._Label(v, "time")
+        }
+        if (kind = "neb") {
+            return (v = 0) ? "Fekete" : (v = 12) ? "Porfelhő – halvány" : (v = 20) ? "Porfelhő – közepes" : (v = 32) ? "Porfelhő – élénk" : "Porfelhő " v "%"
         }
         if (kind = "pct") {
             return (v = 30) ? "Enyhe (30%)" : (v = 60) ? "Közepes (60%)" : (v = 85) ? "Erős (85%)" : (v = 100) ? "Fekete (100%)" : v "%"
